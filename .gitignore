@@ -1,0 +1,25 @@
+# 저장소에는 게임을 실행하는 데 필요한 것과 도구만 올린다.
+
+# 원본 · 중간 재료 (게임 실행에는 필요 없음)
+/assets/meshy_src/
+/assets/meshy_original/
+/assets/voice_src/
+/assets/audio_src/
+/assets/source/
+/assets/player_before_after.png
+/tools/character/input/
+/Meshy_AI_*
+/캐릭터/
+/*.png
+/*.jpg
+/*.zip
+
+# 빌드 결과 · 내 컴퓨터의 게임 저장 · 도구 설정
+/dist/
+/save/
+/.claude/
+
+# 임시 파일
+__pycache__/
+*.pyc
+*.tmp

@@ -1,0 +1,250 @@
+{
+ "out": "assets/audio_src",
+ "concurrency": 3,
+ "items": [
+  {
+   "name": "bgm_day",
+   "kind": "music",
+   "seconds": 120,
+   "prompt": "Cozy life-sim village theme for a sunny day. Instrumental only. 88 BPM, C major, 4/4. A solo kalimba (thumb piano) plays a gentle pentatonic melody and softly arpeggiated chords - Cmaj7, Am7, Fmaj7, G7, Em7, Am7, Dm7, G7, one bar each - over a soft warm synth pad and a round sine bass on beats one and three. No drums, no percussion, no vocals, no strings. Sparse and airy with lots of space between notes, close-mic'd and dry with a touch of warm tape saturation, modern lo-fi cozy game soundtrack. Calm, sunny, friendly and nostalgic. Steady, even energy from start to finish so it can loop, ending on a soft C major chord."
+  },
+  {
+   "name": "bgm_night",
+   "kind": "music",
+   "seconds": 120,
+   "prompt": "Cozy life-sim village theme for a quiet starry night. Instrumental only. 73 BPM, C major, 4/4. Just a few slow kalimba (thumb piano) notes, like a tender lullaby, with long pauses between phrases - chords Cmaj7, Am7, Fmaj7, G7 changing slowly - over a very soft warm synth pad and a deep round sine bass on beat one. No drums, no percussion, no vocals, no strings. Very sparse and quiet, dreamy, sleepy and comforting, gentle room reverb and warm tape saturation, modern lo-fi cozy game soundtrack. Steady and calm from start to finish so it can loop, fading out softly."
+  },
+  {
+   "name": "bgm_home",
+   "kind": "music",
+   "seconds": 90,
+   "prompt": "Cozy life-sim theme for the inside of a small warm cottage. Instrumental only. 88 BPM, C major, 4/4. A music box and a high kalimba (thumb piano) play a sweet, simple pentatonic melody an octave up with softly arpeggiated chords - Cmaj7, Am7, Fmaj7, G7 - over a soft warm synth pad and a light round bass. No drums, no percussion, no vocals, no strings. Snug, homely, intimate and close, dry and warm with a touch of tape saturation, modern lo-fi cozy game soundtrack. Sparse and gentle with steady, even energy so it can loop, ending softly on a C major chord."
+  },
+  {
+   "name": "pop",
+   "kind": "sfx",
+   "seconds": 0.5,
+   "influence": 0.6,
+   "prompt": "A single soft, round cartoon bubble pop, cute and gentle, close-mic'd, bone-dry, one-shot"
+  },
+  {
+   "name": "get",
+   "kind": "sfx",
+   "seconds": 1.2,
+   "influence": 0.6,
+   "prompt": "Short cheerful item pickup jingle for a cozy life-sim game: four quick ascending notes on a kalimba in C major, soft and warm, dry, one-shot"
+  },
+  {
+   "name": "fanfare",
+   "kind": "sfx",
+   "seconds": 2.5,
+   "influence": 0.6,
+   "prompt": "Happy new-discovery jingle for a cozy life-sim game: a bright ascending five-note arpeggio on kalimba and glockenspiel in C major, ending on a gentle sparkling chime, warm and joyful, one-shot"
+  },
+  {
+   "name": "coin",
+   "kind": "sfx",
+   "seconds": 0.8,
+   "influence": 0.6,
+   "prompt": "Two small coins clinking together followed by a tiny bright bell ding, cute cozy game coin sound, gentle, dry, one-shot"
+  },
+  {
+   "name": "rustle",
+   "kind": "sfx",
+   "seconds": 1.6,
+   "influence": 0.5,
+   "prompt": "Someone shaking a small leafy tree by its trunk, leaves and branches rustling vigorously, close perspective, quiet outdoor setting, no wind, no birds"
+  },
+  {
+   "name": "thud",
+   "kind": "sfx",
+   "seconds": 0.5,
+   "influence": 0.6,
+   "prompt": "A ripe apple dropping onto soft grass, one small dull thud, close perspective, dry, one-shot"
+  },
+  {
+   "name": "whoosh",
+   "kind": "sfx",
+   "seconds": 0.5,
+   "influence": 0.6,
+   "prompt": "One quick light swish of a thin bamboo stick swung through the air, soft whoosh, dry, one-shot"
+  },
+  {
+   "name": "splash",
+   "kind": "sfx",
+   "seconds": 1.3,
+   "influence": 0.55,
+   "prompt": "A small fish being pulled out of a calm pond, one lively water splash with a few droplets falling after, close perspective, no other sounds"
+  },
+  {
+   "name": "plop",
+   "kind": "sfx",
+   "seconds": 0.5,
+   "influence": 0.6,
+   "prompt": "A small pebble dropping into still pond water, one tiny round plop, close perspective, dry, one-shot"
+  },
+  {
+   "name": "bite",
+   "kind": "sfx",
+   "seconds": 0.8,
+   "influence": 0.65,
+   "prompt": "Bright cute alert chime for a cozy game: two quick high-pitched glockenspiel notes, the second note higher than the first, clear and attention-grabbing but gentle, dry, one-shot"
+  },
+  {
+   "name": "water",
+   "kind": "sfx",
+   "seconds": 1.6,
+   "influence": 0.55,
+   "prompt": "A garden watering can gently sprinkling water onto soil and leaves, a fine shower of droplets, close perspective, quiet garden, no other sounds"
+  },
+  {
+   "name": "blip",
+   "kind": "sfx",
+   "seconds": 0.5,
+   "influence": 0.6,
+   "prompt": "One very short soft cute cartoon voice blip, a single round mellow boop, gentle, dry, one-shot"
+  },
+  {
+   "name": "click",
+   "kind": "sfx",
+   "seconds": 0.5,
+   "influence": 0.6,
+   "prompt": "One soft wooden button click for a cozy game menu, a gentle short tap, warm, dry, one-shot"
+  },
+  {
+   "name": "tick",
+   "kind": "sfx",
+   "seconds": 0.5,
+   "influence": 0.6,
+   "prompt": "One tiny light wooden tick, very short and soft, menu cursor move sound for a cozy game, dry, one-shot"
+  },
+  {
+   "name": "open",
+   "kind": "sfx",
+   "seconds": 0.7,
+   "influence": 0.6,
+   "prompt": "Cozy game menu opening sound: a soft paper page flip with a gentle rising airy whoosh and a tiny pop, warm and light, one-shot"
+  },
+  {
+   "name": "close",
+   "kind": "sfx",
+   "seconds": 0.7,
+   "influence": 0.6,
+   "prompt": "Cozy game menu closing sound: a soft book closing with a gentle falling airy puff, warm and light, one-shot"
+  },
+  {
+   "name": "plant",
+   "kind": "sfx",
+   "seconds": 0.7,
+   "influence": 0.55,
+   "prompt": "A hand pressing a seed into soft moist garden soil and patting it once, small earthy crunch, close perspective, dry, one-shot"
+  },
+  {
+   "name": "pull",
+   "kind": "sfx",
+   "seconds": 0.9,
+   "influence": 0.6,
+   "prompt": "A carrot being pulled out of garden soil with a quick earthy tug followed by a cute cartoon pop, playful, close perspective, one-shot"
+  },
+  {
+   "name": "door",
+   "kind": "sfx",
+   "seconds": 1.6,
+   "influence": 0.55,
+   "prompt": "A small wooden cottage door opening with a light creak and then closing softly with a gentle latch click, warm interior, close perspective"
+  },
+  {
+   "name": "sleep",
+   "kind": "sfx",
+   "seconds": 3.5,
+   "influence": 0.6,
+   "prompt": "Sleepy lullaby jingle on a music box: five slow descending notes in C major, soft, warm and tender, gently fading away, one-shot"
+  },
+  {
+   "name": "nope",
+   "kind": "sfx",
+   "seconds": 0.5,
+   "influence": 0.6,
+   "prompt": "Gentle negative feedback sound for a cozy game: two soft low muted marimba notes, the second note lower, short and friendly, not harsh, one-shot"
+  },
+  {
+   "name": "step_grass",
+   "kind": "sfx",
+   "seconds": 5,
+   "influence": 0.5,
+   "prompt": "Slow footsteps of a small person walking on short grass, one step at a time with a clear pause between steps, soft shoes, close perspective, quiet outdoor setting, no other sounds"
+  },
+  {
+   "name": "step_dirt",
+   "kind": "sfx",
+   "seconds": 5,
+   "influence": 0.5,
+   "prompt": "Slow footsteps of a small person walking on a dry dirt path with fine gravel, one step at a time with a clear pause between steps, soft shoes, close perspective, no other sounds"
+  },
+  {
+   "name": "step_stone",
+   "kind": "sfx",
+   "seconds": 5,
+   "influence": 0.5,
+   "prompt": "Slow footsteps of a small person walking on flat stone paving slabs, one step at a time with a clear pause between steps, soft leather shoes, close perspective, no reverb, no other sounds"
+  },
+  {
+   "name": "step_sand",
+   "kind": "sfx",
+   "seconds": 5,
+   "influence": 0.5,
+   "prompt": "Slow footsteps of a small person walking on soft dry beach sand, one step at a time with a clear pause between steps, close perspective, no waves, no other sounds"
+  },
+  {
+   "name": "step_wood",
+   "kind": "sfx",
+   "seconds": 5,
+   "influence": 0.5,
+   "prompt": "Slow footsteps of a small person walking on a wooden cottage floor, one step at a time with a clear pause between steps, soft shoes, close perspective, small warm room, no other sounds"
+  },
+  {
+   "name": "amb_water",
+   "kind": "sfx",
+   "seconds": 20,
+   "influence": 0.5,
+   "loop": true,
+   "formats": [
+    "mp3_44100_192"
+   ],
+   "prompt": "A gentle shallow stream babbling over small stones, calm and soothing, steady continuous flow, close perspective, no birds, no wind"
+  },
+  {
+   "name": "amb_night",
+   "kind": "sfx",
+   "seconds": 20,
+   "influence": 0.5,
+   "loop": true,
+   "formats": [
+    "mp3_44100_192"
+   ],
+   "prompt": "Peaceful summer night in a meadow, crickets chirping softly and steadily, calm and quiet, no wind, no other animals"
+  },
+  {
+   "name": "amb_birds",
+   "kind": "sfx",
+   "seconds": 24,
+   "influence": 0.5,
+   "loop": true,
+   "formats": [
+    "mp3_44100_192"
+   ],
+   "prompt": "Peaceful sunny morning at the edge of a small forest, a few songbirds chirping gently with pauses, light and calm, no wind, no water, no traffic"
+  },
+  {
+   "name": "amb_fire",
+   "kind": "sfx",
+   "seconds": 12,
+   "influence": 0.5,
+   "loop": true,
+   "formats": [
+    "mp3_44100_192"
+   ],
+   "prompt": "A small campfire burning gently, soft steady crackling with occasional little wood pops, close perspective, quiet night, no wind, no voices"
+  }
+ ]
+}

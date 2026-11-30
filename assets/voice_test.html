@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>몽글마을 · 목소리 듣기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+:root { --paper: #fbf3df; --paper-2: #f1e3c4; --ink: #5a4636; --sage: #8fb37a; --sun: #f7d774; --terra: #d98a6a; --white: #fffdf6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Gowun Dodum', 'Malgun Gothic', sans-serif; font-size: 16px; line-height: 1.5; }
+header { max-width: 980px; margin: 0 auto; padding: 28px 20px 8px; }
+h1 { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 30px; margin: 0 0 6px; }
+header p { margin: 0 0 14px; opacity: .85; text-wrap: pretty; }
+#q { width: min(360px, 100%); font: inherit; padding: 8px 14px; border-radius: 14px; border: 3px solid var(--ink); background: var(--white); color: var(--ink); outline: none; }
+#q:focus { box-shadow: 0 0 0 3px var(--sun); }
+main { max-width: 980px; margin: 0 auto; padding: 8px 20px 60px; display: grid; gap: 16px; }
+section { background: var(--white); border: 3px solid var(--ink); border-radius: 20px; padding: 16px 18px 18px; box-shadow: 0 5px 0 rgba(90, 70, 54, .14); }
+.head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.head h2 { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 23px; margin: 0; }
+.head .tag { padding: 1px 10px; border-radius: 10px; color: #fff; font-size: 13px; border: 2px solid var(--ink); }
+.head small { opacity: .7; font-size: 14px; }
+.head .sp { flex: 1; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.act { padding: 4px 12px; border-radius: 12px; border: 2px solid var(--ink); background: var(--paper-2); font-size: 14px; }
+.act:hover { background: var(--sun); }
+.tune { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; opacity: .9; }
+.tune input { width: 110px; accent-color: var(--terra); }
+.tune b { font-weight: 400; min-width: 4.2em; font-variant-numeric: tabular-nums; }
+.lines { display: flex; flex-wrap: wrap; gap: 7px; }
+.ln { text-align: left; padding: 6px 12px; border-radius: 13px; border: 2px solid transparent; background: var(--paper); font-size: 15.5px; max-width: 100%; }
+.ln:hover { border-color: var(--ink); }
+.ln.on { background: var(--sun); border-color: var(--ink); }
+.ln small { opacity: .55; margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.none { opacity: .6; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>몽글마을 목소리 듣기</h1>
+  <p>대사를 누르면 게임에서 나오는 그대로 들려줍니다. <b>차례로 듣기</b>는 그 캐릭터의 대사를 이어서 들려줍니다. 목소리는 어리고 귀엽게(높고 빠르게) 바꿔 담았습니다. <b>높이</b> 막대를 움직이면 더 높게 · 낮게 미리 들어 볼 수 있으니, 마음에 드는 값을 알려 주시면 게임에 그대로 넣겠습니다.</p>
+  <input id="q" type="search" placeholder="대사 찾기 (예: 안녕)" autocomplete="off">
+</header>
+<main id="list"></main>
+<script>
+const WHO = [
+  ['moka', '모카', '다정한 좌판 주인', '#b9785a'], ['bori', '보리', '먹보 장난꾸러기', '#dd8a3c'], ['ruru', '루루', '꽃을 가꾸는 상냥한 이웃', '#e488ae'], ['pong', '퐁이', '무뚝뚝한 낚시꾼', '#5a98cc'],
+  ['me_m', '주인공 · 남자', '', '#8fb37a'], ['me_f', '주인공 · 여자', '', '#8fb37a'], ['guide', '안내', '처음 시작할 때의 환영 인사', '#9a8f80'],
+];
+const FIRST = 10;                       // 처음에 보여 주는 줄 수
+const packs = {}, list = document.getElementById('list');
+let cur = null, queue = null;
+function stop() { if (!cur) return; cur.a.pause(); cur.btn.classList.remove('on'); URL.revokeObjectURL(cur.url); cur = null; }
+function play(key, text, btn, then) {
+  stop();
+  const p = packs[key], e = p.lines[text];
+  const url = URL.createObjectURL(new Blob([p.bytes.subarray(e[0], e[0] + e[1])], { type: p.mime || 'audio/mpeg' }));
+  const a = new Audio(url);
+  a.preservesPitch = false; a.playbackRate = (p.rate || 1) * (p.tune || 1);      // 게임과 같은 높이 · 빠르기 (막대를 움직였으면 그만큼 더)
+  cur = { a, btn, url };
+  btn.classList.add('on');
+  a.onended = () => { if (cur && cur.a === a) stop(); if (then) then(); };
+  a.play().catch(() => stop());
+}
+function playAll(key, sec) {
+  const btns = [...sec.querySelectorAll('.ln:not([hidden])')];
+  let i = 0;
+  queue = key;
+  const next = () => { if (queue !== key || i >= btns.length) { queue = null; return; } const b = btns[i++]; b.scrollIntoView({ block: 'nearest' }); play(key, b.dataset.t, b, () => setTimeout(next, 280)); };
+  next();
+}
+function section(key, name, note, color) {
+  const sec = document.createElement('section'), p = packs[key];
+  const head = document.createElement('div'); head.className = 'head';
+  const texts = p ? Object.keys(p.lines) : [];
+  const secs = p ? texts.reduce((s, t) => s + p.lines[t][2], 0) / 1000 : 0;
+  head.innerHTML = '<h2></h2><span class="tag"></span><small></small><span class="sp"></span>';
+  head.querySelector('h2').textContent = name;
+  const tag = head.querySelector('.tag'); tag.textContent = p ? (p.voice || key) : '없음'; tag.style.background = color;
+  head.querySelector('small').textContent = p ? (note ? note + ' · ' : '') + texts.length + '줄 · ' + Math.round(secs) + '초' + (p.pitch && p.pitch !== 1 ? ' · 원래 목소리보다 높이 ×' + p.pitch + ', 빠르기 ×' + p.speed : '') : '음성 묶음을 읽지 못했습니다 (assets/voice/' + key + '.js)';
+  sec.appendChild(head);
+  if (!p) { list.appendChild(sec); return; }
+  // 높이 미리 듣기: 지금 값에서 더 높게 · 낮게 (높이와 빠르기가 함께 바뀐다)
+  const tune = document.createElement('label'); tune.className = 'tune';
+  tune.innerHTML = '높이 <input type="range" min="0.7" max="1.4" step="0.05" value="1"><b>지금 그대로</b>';
+  const rng = tune.querySelector('input'), lab = tune.querySelector('b');
+  rng.oninput = () => { p.tune = +rng.value; lab.textContent = p.tune === 1 ? '지금 그대로' : '×' + p.tune.toFixed(2); if (cur && cur.a) cur.a.playbackRate = (p.rate || 1) * p.tune; };
+  head.appendChild(tune);
+  const all = document.createElement('button'); all.className = 'act'; all.textContent = '차례로 듣기'; all.onclick = () => { if (queue === key) { queue = null; stop(); } else playAll(key, sec); };
+  const more = document.createElement('button'); more.className = 'act'; more.textContent = '모두 보기 (' + texts.length + ')';
+  head.appendChild(all); if (texts.length > FIRST) head.appendChild(more);
+  const box = document.createElement('div'); box.className = 'lines';
+  texts.sort((a, b) => a.length - b.length || a.localeCompare(b, 'ko'));
+  // 처음에는 길이가 고르게 섞인 몇 줄만 보여 준다
+  const step = Math.max(1, Math.floor(texts.length / FIRST)), pick = new Set(texts.filter((t, i) => i % step === Math.floor(step / 2)).slice(0, FIRST));
+  for (const t of texts) {
+    const b = document.createElement('button'); b.className = 'ln'; b.dataset.t = t; b.dataset.first = pick.has(t) ? '1' : '';
+    b.textContent = t;
+    const s = document.createElement('small'); s.textContent = (p.lines[t][2] / 1000).toFixed(1) + '초'; b.appendChild(s);
+    b.hidden = !pick.has(t);
+    b.onclick = () => { queue = null; if (cur && cur.btn === b) stop(); else play(key, t, b); };
+    box.appendChild(b);
+  }
+  sec.dataset.open = '';
+  more.onclick = () => { sec.dataset.open = sec.dataset.open ? '' : '1'; more.textContent = sec.dataset.open ? '줄이기' : '모두 보기 (' + texts.length + ')'; filter(); };
+  sec.appendChild(box);
+  list.appendChild(sec);
+}
+function filter() {
+  const q = document.getElementById('q').value.trim();
+  for (const sec of list.children) for (const b of sec.querySelectorAll('.ln')) b.hidden = q ? b.dataset.t.indexOf(q) < 0 : !(sec.dataset.open || b.dataset.first);
+}
+document.getElementById('q').addEventListener('input', filter);
+const load = (key) => new Promise((res) => {
+  const s = document.createElement('script'); s.src = 'voice/' + key + '.js?v=' + Date.now();
+  const fin = () => {
+    const raw = window.G_VOICE && window.G_VOICE[key];
+    if (raw && raw.b64) { const bin = atob(raw.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); raw.b64 = null; raw.bytes = u8; packs[key] = raw; }
+    res();
+  };
+  s.onload = fin; s.onerror = fin; document.head.appendChild(s);
+});
+(async () => { for (const w of WHO) { await load(w[0]); section(w[0], w[1], w[2], w[3]); } })();
+</script>
+</body>
+</html>

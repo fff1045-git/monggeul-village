@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>이미지 건네기</title>
+<!-- 로컬 이미지를 다른 사이트 탭으로 건네는 도우미.
+     ?f=assets/source/이름.png&to=<이동할 주소>   → 이미지를 읽어 주소 뒤(#)에 실어 그 주소로 이동한다.
+     받는 쪽에서는 location.hash 를 읽어 File 로 되살린다(tools/xfer_recv.js). 서버로는 전송되지 않는다. -->
+<body style="font:14px/1.5 sans-serif;padding:20px">
+<pre id="log"></pre>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const log = (s) => { document.getElementById('log').textContent += s + '\n'; };
+  const f = q.get('f'), to = q.get('to');
+  if (!f || !to) { log('사용법: ?f=<파일 경로[,파일 경로…]>&to=<이동할 주소>[&max=1300000]'); return; }
+  const max = +(q.get('max') || 1300000), parts = [];
+  for (const one of f.split(',')) {          // 쉼표로 여러 장을 한 번에 (주소 길이 한도 2MB 안에서)
+    const r = await fetch('/' + one.replace(/^\/+/, ''));
+    if (!r.ok) { log('파일을 읽지 못했습니다: ' + one + ' ' + r.status); return; }
+    let blob = await r.blob(), name = one.split('/').pop();
+    if (blob.size > max) {            // 주소 길이 한도를 넘는 큰 그림은 고화질 JPEG 로 바꿔 싣는다
+      const bmp = await createImageBitmap(blob), c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0);
+      blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.95));
+      name = name.replace(/\.\w+$/, '.jpg');
+    }
+    const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+    log(name + '  ' + blob.size + ' B');
+    parts.push(encodeURIComponent(name) + ';' + encodeURIComponent(blob.type) + ';' + b64);
+  }
+  const hash = '#xfer=' + parts.join('|');
+  if (hash.length > 1900000) { log('한 번에 보내기에는 너무 큽니다: ' + hash.length); return; }
+  location.href = to + hash;
+})().catch((e) => { document.getElementById('log').textContent += '오류: ' + e + '\n'; });
+</script>
+</body>

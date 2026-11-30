@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>이미지 받기 시험</title>
+<!-- tools/xfer.html 로 건넨 이미지를 파일 입력·끌어다 놓기·붙여넣기로 넣을 수 있는지 확인하는 시험 페이지 -->
+<body style="font:14px/1.5 sans-serif;padding:20px">
+<input type="file" id="f" accept="image/*" style="display:none">
+<div id="drop" style="width:300px;height:120px;border:2px dashed #999;display:grid;place-items:center">여기에 놓기</div>
+<pre id="log"></pre>
+<script>
+window.__got = [];
+const note = (how, files) => { for (const x of files) window.__got.push({ how, name: x.name, type: x.type, size: x.size }); document.getElementById('log').textContent = JSON.stringify(window.__got, null, 1); };
+document.getElementById('f').addEventListener('change', (e) => note('input', e.target.files));
+const d = document.getElementById('drop');
+d.addEventListener('dragover', (e) => e.preventDefault());
+d.addEventListener('drop', (e) => { e.preventDefault(); note('drop', e.dataTransfer.files); });
+document.addEventListener('paste', (e) => note('paste', e.clipboardData.files));
+</script>
+</body>

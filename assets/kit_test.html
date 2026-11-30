@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주인공 꾸미기 미리보기</title>
+<style>
+  :root { --bg: #dfe9d6; --card: #fffaf0; --ink: #4a3a2a; --line: #e4d8c2; --on: #7cb86a; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: "Jua", "Malgun Gothic", sans-serif; overflow: hidden; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #ui { position: fixed; left: 12px; top: 12px; bottom: 12px; width: 300px; overflow: auto; background: var(--card); border: 2px solid var(--line);
+        border-radius: 18px; padding: 12px 14px; box-sizing: border-box; box-shadow: 0 6px 18px rgba(80, 60, 30, .18); }
+  h1 { font-size: 18px; margin: 2px 0 8px; }
+  h2 { font-size: 13px; margin: 12px 0 5px; opacity: .75; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  button { font: inherit; font-size: 12.5px; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  button.on { background: var(--on); border-color: var(--on); color: #fff; }
+  button:focus-visible { outline: 3px solid #f0c64a; }
+  #msg { position: fixed; right: 14px; bottom: 12px; font-size: 13px; background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+  @media (max-width: 720px) {
+    #ui { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 46%; }
+    #msg { top: 8px; bottom: auto; right: 8px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"><h1>주인공 꾸미기 미리보기</h1></div>
+<div id="msg">불러오는 중…</div>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+window.THREE = THREE;
+window.ADDONS = { GLTFLoader };
+const msg = document.getElementById('msg');
+try {
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../js/player_kit.js?v=' + Date.now(); s.onload = res; s.onerror = () => rej(new Error('player_kit.js 로드 실패')); document.head.appendChild(s); });
+  const G = window.G;
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#cfe3ee');
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  const view = { yaw: 0.35, pitch: 0.12, dist: 5.6, ty: 0.95, tx: -0.55 };
+  scene.add(new THREE.HemisphereLight('#eaf4ff', '#b9a57f', 2.1));
+  const sun = new THREE.DirectionalLight('#fff3dd', 2.6);
+  sun.position.set(2.5, 5, 3.5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -2; sun.shadow.camera.right = 2; sun.shadow.camera.top = 3; sun.shadow.camera.bottom = -1;
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.MeshStandardMaterial({ color: '#9ccf7a', roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const kit = await G.PlayerKit.load({ base: './', height: 1.8 });
+  scene.add(kit.group);
+  window.kit = kit; window.scene = scene; window.view = view;
+
+  const ui = document.getElementById('ui');
+  const LABEL = { gender: '성별', hair: '헤어', hairColor: '머리색', face: '표정', top: '윗옷', bottom: '아래옷', shoes: '신발', hat: '모자', glasses: '안경' };
+  const groups = {};
+  for (const key of Object.keys(LABEL)) {
+    const h = document.createElement('h2'); h.textContent = LABEL[key]; ui.appendChild(h);
+    const row = document.createElement('div'); row.className = 'row'; ui.appendChild(row);
+    groups[key] = row;
+  }
+  // 성별에 맞는 것만 보여 준다 (성별을 바꾸면 목록도 바뀐다)
+  function fill() {
+    const g = kit.getLook().gender;
+    for (const key in groups) {
+      const row = groups[key]; row.innerHTML = '';
+      for (const item of G.PlayerKit.options(key, g)) {
+        const b = document.createElement('button');
+        b.textContent = item.name; b.dataset.id = item.id;
+        b.onclick = () => { kit.setLook({ [key]: item.id }); if (key === 'gender') fill(); refresh(); };
+        row.appendChild(b);
+      }
+    }
+  }
+  fill();
+  const mh = document.createElement('h2'); mh.textContent = '움직임'; ui.appendChild(mh);
+  const mrow = document.createElement('div'); mrow.className = 'row'; ui.appendChild(mrow);
+  for (const [id, name] of [['idle', '대기'], ['walk', '걷기'], ['run', '달리기']]) {
+    const b = document.createElement('button'); b.textContent = name; b.onclick = () => kit.setMotion(id); mrow.appendChild(b);
+  }
+  const ah = document.createElement('h2'); ah.textContent = '동작'; ui.appendChild(ah);
+  const arow = document.createElement('div'); arow.className = 'row'; ui.appendChild(arow);
+  const AN = { pickup: '줍기', shake: '나무 흔들기', swing: '잠자리채', cast: '낚싯대 던지기', reel: '릴 감기', joy: '기쁨', wave: '손 흔들기', talk: '대화', nod: '끄덕' };
+  for (const id of G.PlayerKit.actions) {
+    const b = document.createElement('button'); b.textContent = AN[id] || id; b.onclick = () => kit.play(id); arow.appendChild(b);
+  }
+  function refresh() {
+    const L = kit.getLook();
+    for (const key in groups) for (const b of groups[key].children) b.classList.toggle('on', b.dataset.id === L[key]);
+  }
+  refresh();
+
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (!drag) return; view.yaw -= (e.clientX - drag.x) * 0.008; view.pitch = Math.max(-0.2, Math.min(0.9, view.pitch + (e.clientY - drag.y) * 0.005)); drag = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('wheel', (e) => { view.dist = Math.max(2.2, Math.min(9, view.dist * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: true });
+
+  function frame(dt) {
+    const w = innerWidth, h = innerHeight;
+    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+    kit.update(dt);
+    // 좁은 화면에서는 패널이 아래로 내려가므로 캐릭터를 위쪽 가운데에 둔다
+    const narrow = w < 720;
+    const tx = view.auto === false ? view.tx : (narrow ? 0 : -0.55);
+    const dist = view.dist * (narrow ? 1.25 : 1);
+    const ty = view.auto === false ? view.ty : (narrow ? 0.9 - 0.123 * dist : 0.95);
+    const cp = Math.cos(view.pitch);
+    camera.position.set(tx + Math.sin(view.yaw) * cp * dist, ty + Math.sin(view.pitch) * dist, Math.cos(view.yaw) * cp * dist);
+    camera.lookAt(tx, ty, 0);
+    renderer.render(scene, camera);
+  }
+  window.step = (n, dt) => { for (let i = 0; i < (n || 1); i++) frame(dt || 1 / 60); };   // 수동 스텝(검증용)
+  let last = performance.now();
+  (function loop(now) { const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; frame(dt); requestAnimationFrame(loop); })(last);
+  msg.textContent = '드래그: 회전 · 휠: 확대/축소';
+  window.kitReady = true;
+} catch (err) {
+  console.error(err);
+  msg.textContent = '오류: ' + (err && err.message ? err.message : err);
+  window.kitError = String(err && err.stack ? err.stack : err);
+}
+</script>
+</body>
+</html>

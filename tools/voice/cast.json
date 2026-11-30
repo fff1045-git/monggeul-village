@@ -1,0 +1,9 @@
+{
+ "moka":  { "voice": "AF-Moka-Ivy", "voice_id": "lKmpLuKb4TMrZnFZ0EI9", "stability": 0.5, "pitch": 1.45, "speed": 1.85 },
+ "bori":  { "voice": "AF-Duri-Deoksu", "voice_id": "IAETYMYM3nJvjnlkVTKI", "stability": 0.4, "pitch": 1.7, "speed": 1.85 },
+ "ruru":  { "voice": "Annie", "voice_id": "Lb7qkOn5hF8p7qfCDH8q", "stability": 0.5, "pitch": 1.7, "speed": 1.85 },
+ "pong":  { "voice": "Hyuk", "voice_id": "ZJCNdZEjYwkOElxugmW2", "stability": 0.6, "pitch": 1.75, "speed": 1.85 },
+ "me_m":  { "voice": "Taehyung", "voice_id": "m3gJBS8OofDJfycyA2Ip", "stability": 0.4, "pitch": 1.75, "speed": 1.85, "lines": "me" },
+ "me_f":  { "voice": "AF-PlayerF-Suzu", "voice_id": "6awt6FKyZGV0HyQEwisX", "stability": 0.4, "pitch": 1.35, "speed": 1.85, "lines": "me" },
+ "guide": { "voice": "KO Haemi", "voice_id": "ZjAPD4f11zlnEnZpKDgo", "stability": 0.5, "pitch": 1.4, "speed": 1.6 }
+}

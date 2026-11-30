@@ -1,0 +1,6 @@
+# 3D 모델 · 소리 · 목소리 묶음은 글자로 된 파일(.js)이어도 내용은 데이터다: 줄바꿈을 바꾸지 않고, 비교 화면에도 펼치지 않는다
+assets/** -text -diff linguist-generated=true
+*.glb binary
+*.mp3 binary
+*.wav binary
+*.png binary
