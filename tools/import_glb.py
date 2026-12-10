@@ -7,6 +7,7 @@
        bed desk chair sofa table wardrobe dresser shelf nightstand      (가구)
        carrot turnip potato cabbage tomato strawberry grape plot_wood plot_stone   (채소·텃밭)
        apple pear orange                                                 (나무 열매)
+       bard boat                                                         (바닷가 손님 이벤트: 음유시인 · 배, js/beach.js)
 
   하는 일
    1) 기본색 텍스처만 남기고 크기를 줄여 JPEG 로 다시 담는다 (노멀·러프니스 맵은 게임에서 쓰지 않는다)
@@ -26,6 +27,7 @@ import manifest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FURN = ['bed', 'desk', 'chair', 'sofa', 'table', 'wardrobe', 'dresser', 'shelf', 'nightstand']
 CROPS = ['carrot', 'turnip', 'potato', 'cabbage', 'tomato', 'strawberry', 'grape', 'plot_wood', 'plot_stone', 'apple', 'pear', 'orange']
+EVENT = ['bard', 'boat']        # 바닷가 손님 이벤트 — manifest 에 bard · boat 키로 등록한다 (G.assets.glb('bard'))
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
@@ -271,14 +273,14 @@ def main():
     if len(sys.argv) < 3:
         print(__doc__); sys.exit(1)
     src, key = sys.argv[1], sys.argv[2]
-    tris = int(sys.argv[sys.argv.index('--tris') + 1]) if '--tris' in sys.argv else (60000 if key in ('house', 'interior') else 14000)
-    tex = int(sys.argv[sys.argv.index('--tex') + 1]) if '--tex' in sys.argv else (2048 if key in ('house', 'interior') else 1024)
+    tris = int(sys.argv[sys.argv.index('--tris') + 1]) if '--tris' in sys.argv else (60000 if key in ('house', 'interior') else 20000 if key == 'bard' else 14000)
+    tex = int(sys.argv[sys.argv.index('--tex') + 1]) if '--tex' in sys.argv else (2048 if key in ('house', 'interior', 'bard') else 1024)
     full = '--full' in sys.argv and key in ('plot_wood', 'plot_stone')
     one_sided = '--one-sided' in sys.argv
-    name = key if key in ('house', 'interior') else ('furn_' + key if key in FURN else 'veg_' + key)
+    name = key if key in ('house', 'interior') else ('furn_' + key if key in FURN else 'evt_' + key if key in EVENT else 'veg_' + key)
     if full: name += '_full'
     plot_fit = None
-    if key not in ['house', 'interior'] + FURN + CROPS:
+    if key not in ['house', 'interior'] + FURN + CROPS + EVENT:
         print('알 수 없는 키:', key); sys.exit(1)
     j, data, b0 = read_glb(src)
 
@@ -411,7 +413,7 @@ def main():
         f.write(struct.pack('<I4s', len(binb), b'BIN\x00')); f.write(binb)
     with open(os.path.join(ROOT, 'assets', name + '.js'), 'w', encoding='utf-8') as f:
         f.write('window.G_EMBED=window.G_EMBED||{};window.G_EMBED["' + name + '"]="' + base64.b64encode(open(out, 'rb').read()).decode('ascii') + '";' + chr(10))
-    if key in ('house', 'interior'): manifest.update(embed=name, **{key: name})
+    if key in ('house', 'interior') or key in EVENT: manifest.update(embed=name, **{key: name})
     elif key in FURN: manifest.update(embed=name, furniture={key: name})
     else:
         m = manifest.read(); m.setdefault('crops', {})[key + ('_full' if full else '')] = name

@@ -4,6 +4,7 @@
 //   js/chatter.js  LINES(이웃 말풍선) · ME_LINES / SPOKEN / QUICK(주인공)
 //   js/life.js     TALK(이웃과의 대화: 인사 · 수다 · 부탁) + talk() 안에서 이어 붙이는 문장 네 가지
 //   js/game.js     처음 시작할 때의 환영 안내
+//   js/beach.js    바닷가 손님 이벤트 (EVT — 이웃 넷 + 음유시인 해랑)
 // 대사를 고친 뒤에는 이 파일 → voice.py gen → check → build 순서로 다시 돌린다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,6 +54,11 @@ for (const [k, v] of Object.entries(C.ME_LINES)) {
 }
 walk('me', Object.values(C.SPOKEN));
 walk('me', C.QUICK);
+// 바닷가 손님 이벤트 (js/beach.js 의 EVT: 말하는 이 → 장면 → 줄). bard = 음유시인 해랑 (cast.json 의 bard)
+if (fs.existsSync(path.join(root, 'js/beach.js'))) {
+  const EVT = new Function(cut(read('js/beach.js'), 'const EVT = {', 'const WHO', 'beach.js EVT') + '\nreturn EVT;')();
+  for (const who of Object.keys(EVT)) walk(who, EVT[who]);
+}
 // 환영 안내 (말하는 이가 없는 첫 대화) — 메뉴 안내문(씨앗 고르기 · 가구)은 여러 번 나오므로 목소리를 붙이지 않는다
 const wm = game.match(/if \(!cont\) \{[\s\S]*?UI\.dialog\.start\(\{ lines: (\[[^\]]*\]) \}\)/);
 if (wm) walk('guide', new Function('return ' + wm[1])());

@@ -1,9 +1,10 @@
 {
- "moka":  { "voice": "AF-Moka-Ivy", "voice_id": "lKmpLuKb4TMrZnFZ0EI9", "stability": 0.5, "pitch": 1.45, "speed": 1.85 },
- "bori":  { "voice": "AF-Duri-Deoksu", "voice_id": "IAETYMYM3nJvjnlkVTKI", "stability": 0.4, "pitch": 1.7, "speed": 1.85 },
- "ruru":  { "voice": "Annie", "voice_id": "Lb7qkOn5hF8p7qfCDH8q", "stability": 0.5, "pitch": 1.7, "speed": 1.85 },
- "pong":  { "voice": "Hyuk", "voice_id": "ZJCNdZEjYwkOElxugmW2", "stability": 0.6, "pitch": 1.75, "speed": 1.85 },
- "me_m":  { "voice": "Taehyung", "voice_id": "m3gJBS8OofDJfycyA2Ip", "stability": 0.4, "pitch": 1.75, "speed": 1.85, "lines": "me" },
- "me_f":  { "voice": "AF-PlayerF-Suzu", "voice_id": "6awt6FKyZGV0HyQEwisX", "stability": 0.4, "pitch": 1.35, "speed": 1.85, "lines": "me" },
- "guide": { "voice": "KO Haemi", "voice_id": "ZjAPD4f11zlnEnZpKDgo", "stability": 0.5, "pitch": 1.4, "speed": 1.6 }
+ "moka":  { "voice": "AF-Moka-Ivy", "voice_id": "lKmpLuKb4TMrZnFZ0EI9", "stability": 0.5, "pitch": 1.09, "speed": 2.0, "direction": "[squeaky cartoon voice]", "bounce": 1.2, "dip": 0.35 },
+ "bori":  { "voice": "AF-Duri-Deoksu", "voice_id": "IAETYMYM3nJvjnlkVTKI", "stability": 0.4, "pitch": 1.27, "speed": 1.83, "direction": "[squeaky cartoon voice]", "bounce": 1.6, "dip": 0.4 },
+ "ruru":  { "voice": "Annie", "voice_id": "Lb7qkOn5hF8p7qfCDH8q", "stability": 0.5, "pitch": 1.28, "speed": 1.88, "direction": "[squeaky cartoon voice]", "bounce": 1.0, "dip": 0.3 },
+ "pong":  { "voice": "Hyuk", "voice_id": "ZJCNdZEjYwkOElxugmW2", "stability": 0.6, "pitch": 0.99, "speed": 1.93, "direction": "[squeaky cartoon voice]", "bounce": 0.7, "dip": 0.3 },
+ "me_m":  { "voice": "Taehyung", "voice_id": "m3gJBS8OofDJfycyA2Ip", "stability": 0.4, "pitch": 1.58, "speed": 2.08, "lines": "me", "direction": "[playfully]", "bounce": 1.2, "dip": 0.35 },
+ "me_f":  { "voice": "AF-PlayerF-Suzu", "voice_id": "6awt6FKyZGV0HyQEwisX", "stability": 0.4, "pitch": 1.05, "speed": 2.03, "lines": "me", "direction": "[squeaky cartoon voice]", "bounce": 1.2, "dip": 0.35 },
+ "guide": { "voice": "KO Haemi", "voice_id": "ZjAPD4f11zlnEnZpKDgo", "stability": 0.5, "pitch": 1.24, "speed": 1.56, "direction": "[squeaky cartoon voice]", "bounce": 0.8, "dip": 0.25 },
+ "bard":  { "voice": "AF-Sora-Junho", "voice_id": "srhGhMYcxqeTNVuSRvWg", "stability": 0.5, "pitch": 1.65, "speed": 1.5, "direction": "[warmly]", "bounce": 0.9, "dip": 0.25 }
 }

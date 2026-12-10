@@ -6,13 +6,22 @@
     node tools/voice/lines.mjs                 대사 목록 뽑기 → tools/voice/lines.json  (chatter.js · life.js 에서)
     python tools/voice/voice.py gen            없는 줄만 음성 생성 → assets/voice_src/<캐릭터>/<지문>.mp3 + .json
     python tools/voice/voice.py check [--fix]  받아쓰기로 발음 검사 (--fix: 점수가 낮은 줄을 다시 뽑아 가장 나은 것으로)
+    python tools/voice/voice.py gamecheck [--fix]  게임 속 소리(높이 · 빠르기 · 동물 마을 효과를 입힌 것)로 받아쓰기 검사
+                                               (--fix: 알아듣기 어려운 줄만 새로 녹음해 가장 또렷한 것으로. check --fix 뒤, build 앞에)
     python tools/voice/voice.py build          다듬기(앞뒤 무음 제거 · 음량 통일) → assets/voice/<캐릭터>.js
-    python tools/voice/voice.py all            위 셋을 차례로
+    python tools/voice/voice.py all            gen · check --fix · build 를 차례로
     python tools/voice/voice.py probe <폴더> 이름=voice_id … [--text "문장"]…   배역 고르기용 시험 생성
     python tools/voice/voice.py report         줄 수 · 길이 · 검사 점수 요약
 
 배역은 tools/voice/cast.json (캐릭터 → voice_id · stability). 대사를 고치면 lines → gen → check → build 를 다시 돌린다
 (이미 만든 줄은 건너뛰므로 크레딧을 두 번 쓰지 않는다). 대사에서 빠진 줄의 음성은 build 가 묶음에서 뺀다.
+cast.json 의 나머지 값:
+    direction   녹음 때 앞에 붙이는 대괄호 연기 지시 (예: "[squeaky cartoon voice]"). 소리로 읽히지 않고 말투만 바꾼다.
+                지시를 바꾸면 그 캐릭터의 assets/voice_src/<캐릭터> 폴더를 옮겨 두고 gen 을 다시 돌려야 새로 녹음한다.
+    pitch       묶을 때 높이 배수 (음색도 함께 올라간다). 예전 게임 속 높이에 맞춘 값 — 높은 목소리는 YIN 으로 재야 옥타브를 헷갈리지 않는다.
+    speed       묶을 때 말 빠르기 배수 (높이와 따로).
+    bounce, dip 동물 마을 말투: 음절마다 높이를 ±bounce 반음 튀게 하고, 음절 사이 소리를 dip(0~1) 만큼 살짝 끊는다 (animalese()).
+                build 만 다시 하면 되고 크레딧을 쓰지 않는다.
 API 키는 환경 변수 ELEVENLABS_API_KEY 에서만 읽고, 어디에도 출력·저장하지 않는다.
 """
 import base64
@@ -305,11 +314,13 @@ def write_meta(p, m):
 
 
 def make(who, c, text, attempt=0):
-    """한 줄을 만든다 → (소리, 정보). attempt 가 다르면 다른 결과가 나온다."""
+    """한 줄을 만든다 → (소리, 정보). attempt 가 다르면 다른 결과가 나온다.
+    cast.json 의 direction(대괄호 연기 지시, 예: "[squeaky cartoon voice]")은 v4 가 읽지 않고 말투에만 반영한다 — 앞에 붙여 보낸다."""
     spoken = tts_text(text)
+    direction = (c.get('direction') or '').strip()
     seed = (int(fid(who, text), 16) + attempt * 7919) % 2147483647
-    audio, al = tts(c['voice_id'], spoken, stability=c.get('stability', 0.5), similarity=c.get('similarity', 0.8), seed=seed)
-    meta = {'who': who, 'text': text, 'spoken': spoken, 'voice_id': c['voice_id'], 'model': MODEL, 'stability': c.get('stability', 0.5), 'seed': seed, 'attempt': attempt}
+    audio, al = tts(c['voice_id'], (direction + ' ' + spoken) if direction else spoken, stability=c.get('stability', 0.5), similarity=c.get('similarity', 0.8), seed=seed)
+    meta = {'who': who, 'text': text, 'spoken': spoken, 'direction': direction, 'voice_id': c['voice_id'], 'model': MODEL, 'stability': c.get('stability', 0.5), 'seed': seed, 'attempt': attempt}
     if al:
         meta['al'] = {'c': ''.join(al['characters']), 's': [round(v, 3) for v in al['character_start_times_seconds']], 'e': [round(v, 3) for v in al['character_end_times_seconds']]}
     return audio, meta
@@ -329,7 +340,7 @@ def gen(a):
     only = set(a[a.index('--only') + 1].split(',')) if '--only' in a else None
     workers = int(a[a.index('--workers') + 1]) if '--workers' in a else 4
     todo = [(w, c, t) for w, c, t in jobs(only) if not (os.path.exists(paths(w, t)[1]) and os.path.exists(paths(w, t)[2]))]
-    print('만들 줄 %d개 · %d자' % (len(todo), sum(len(tts_text(t)) for _, _, t in todo)), flush=True)
+    print('만들 줄 %d개 · %d자 (연기 지시 포함)' % (len(todo), sum(len(tts_text(t)) + (len(c.get('direction', '').strip()) + 1 if c.get('direction') else 0) for _, c, t in todo)), flush=True)
     if '--dry' in a or not todo:
         return 0
     done = [0, 0]
@@ -539,6 +550,61 @@ def restyle(y, pitch, speed):
     return np.frombuffer(p.stdout, dtype=np.float32).copy()
 
 
+def is_syl(ch):
+    return '가' <= ch <= '힣'
+
+
+def animalese(y, syl_starts, bounce, dip, seed):
+    """동물 마을 말투 (사용자: "더 동물의 숲 목소리 느낌 나게", 2026-12-10).
+    글자(음절)마다 높이를 살짝 다르게 하고(bounce: 위아래 반음 폭) 글자 사이를 살짝 끊어(dip: 0~1, 소리를 줄이는 깊이)
+    재잘재잘 통통 튀는 느낌을 낸다. 높이는 테이프를 조금 빠르게 · 느리게 돌리듯 바꾸고(그 글자 길이도 따라 바뀐다)
+    바뀌는 곳은 25 ms 에 걸쳐 부드럽게 잇는다.
+    y: 다듬은 소리(원래 빠르기), syl_starts: 음절이 시작하는 시각(초, y 기준, 오름차순).
+    돌려주는 값: (새 소리, 시각 바꾸기 함수 t_in초 → t_out초)"""
+    n = len(y)
+    ident = (y, lambda t: t)
+    if n < SR * 0.1 or (bounce <= 0 and dip <= 0) or len(syl_starts) < 2:
+        return ident
+    rng = np.random.RandomState(seed % (2 ** 31 - 1))
+    semi = np.zeros(n)
+    prev = 0.0
+    bounds = [int(round(s * SR)) for s in syl_starts] + [n]
+    for k in range(len(syl_starts)):
+        a, b = max(0, bounds[k]), min(n, bounds[k + 1])
+        if b <= a:
+            continue
+        j = rng.uniform(-bounce, bounce)
+        if abs(j - prev) < bounce * 0.6:                    # 이웃 글자와 너무 비슷하면 반대쪽으로 (밋밋하게 이어지지 않게)
+            j = -np.sign(prev or 1) * rng.uniform(bounce * 0.4, bounce)
+        semi[a:b] = j
+        prev = j
+    if bounds[0] > 0:
+        semi[:bounds[0]] = semi[bounds[0]]
+    w = max(3, int(0.025 * SR))
+    semi = np.convolve(semi, np.ones(w) / w, mode='same')       # 높이가 바뀌는 곳을 부드럽게
+    r = 2 ** (semi / 12)                                          # 읽는 빠르기 (1 = 그대로)
+    tau = np.concatenate([[0.0], np.cumsum(1.0 / r)])[:n]          # 원래 표본 i 가 나오는 새 시각(표본)
+    m = int(tau[-1])
+    pos = np.interp(np.arange(m), tau, np.arange(n))              # 새 표본 m 이 읽을 원래 위치
+    # 2배로 늘린 뒤 선형으로 읽는다 (빠르게 읽는 쪽의 겹침을 막으려고 가볍게 거른다)
+    from scipy.signal import resample_poly
+    y2 = resample_poly(np.asarray(y, dtype=np.float64), 2, 1)
+    out = np.interp(pos * 2, np.arange(len(y2)), y2)
+    if dip > 0:                                                    # 글자 사이를 살짝 끊는다 (40 ms 동안 소리를 줄였다 올린다)
+        env = np.ones(m)
+        hw = int(0.02 * SR)
+        win = 1 - dip * 0.5 * (1 + np.cos(np.linspace(-np.pi, np.pi, 2 * hw)))
+        for s in syl_starts[1:]:
+            c = int(np.interp(s * SR, np.arange(n), tau)) - int(0.008 * SR)
+            a, b = c - hw, c + hw
+            if a < 0 or b > m:
+                continue
+            env[a:b] = np.minimum(env[a:b], win)
+        out = out * env
+    warp = lambda t: float(np.interp(t * SR, np.arange(n), tau)) / SR
+    return out.astype(np.float32), warp
+
+
 def process(audio, meta, text, c):
     x = decode(audio)
     s0, s1 = speech_bounds(x)
@@ -558,6 +624,20 @@ def process(audio, meta, text, c):
     nat = len(y) / SR                                      # 바꾸기 전(원래 빠르기) 길이
     times = char_times(text, meta.get('al'), i0 / SR, nat)
     speed = float(c.get('speed', 1.0))
+    # 동물 마을 말투: 음절마다 높이를 튀게 하고 사이를 살짝 끊는다 (cast.json 의 bounce · dip). 글자 시각도 같이 옮긴다
+    bounce, dip = float(c.get('bounce', 0)), float(c.get('dip', 0))
+    if bounce > 0 or dip > 0:
+        syl = []
+        for i, ch in enumerate(text):
+            if is_syl(ch):
+                s = times[i] / 100.0
+                if not syl or s > syl[-1] + 0.03:
+                    syl.append(s)
+        y2, warp = animalese(y, syl, bounce, dip, int(fid(meta.get('who', ''), text), 16))
+        rho = len(y2) / max(1, len(y))
+        times = [int(round(warp(t / 100.0) * 100)) for t in times]
+        y = np.asarray(y2, dtype=np.float64)
+        speed = speed * rho                                # 전체 길이는 예전 빠르기 기준 그대로 맞춘다
     y = restyle(y, float(c.get('pitch', 1.0)), speed).astype(np.float64)
     pk = np.abs(y).max() if len(y) else 0
     if pk > lim:                                           # 바꾼 뒤 봉우리가 넘치면 전체를 살짝 줄인다
@@ -634,6 +714,63 @@ def build(a):
     return 0
 
 
+def game_judge(c, t, audio, meta):
+    """게임 속 소리(높이 · 빠르기 · 동물 마을 효과를 입힌 것)를 받아써서 판정 → (verdict, score)."""
+    y, dur, times, env = process(audio, meta, t, c)
+    s0, s1 = speech_bounds(y)
+    v = judge(t, stt(encode(y, QUALITY)), s1 - s0)
+    return v[0], v[1]
+
+
+def gamecheck(a):
+    """게임 속 소리로 받아쓰기 검사. --fix: 알아듣기 어려운 줄만 새로 녹음해(원래 빠르기에서도 ok 인 것만) 가장 또렷한 것을 남긴다.
+    빠르게 · 높게 다듬으면 같은 줄도 녹음마다 또렷함이 크게 달라진다 — 2026-12-10 남자 주인공 74줄: ok 21 → 42 (예전 목소리 41)."""
+    only = set(a[a.index('--only') + 1].split(',')) if '--only' in a else None
+    workers = int(a[a.index('--workers') + 1]) if '--workers' in a else 4
+    tries = int(a[a.index('--tries') + 1]) if '--tries' in a else 3
+    fix = '--fix' in a
+    rank = {'ok': 2, 'part': 1, 'bad': 0}
+    todo = [(w, c, t) for w, c, t in jobs(only) if os.path.exists(paths(w, t)[1]) and read_meta(paths(w, t)[2])]
+
+    def one(j):
+        w, c, t = j
+        d, mp3, js = paths(w, t)
+        meta = read_meta(js)
+        before = game_judge(c, t, open(mp3, 'rb').read(), meta)
+        best, after = (rank[before[0]], before[1]), before
+        if fix and before[0] != 'ok':
+            base = max(30, int(meta.get('attempt', 0)) + 10)   # check --fix 가 쓰지 않는 씨앗부터
+            for k in range(base, base + tries):
+                a2, m2 = make(w, c, t, attempt=k)
+                m2.update(measure(a2))
+                m2['stt'] = stt(a2)
+                m2['verdict'], m2['score'], m2['why'] = judge(t, m2['stt'], m2['s1'] - m2['s0'])
+                if m2['verdict'] != 'ok':
+                    continue
+                g2 = game_judge(c, t, a2, m2)
+                if (rank[g2[0]], g2[1]) > best:
+                    best, after = (rank[g2[0]], g2[1]), g2
+                    m2['game'] = list(g2)
+                    save(w, t, a2, m2)
+                    if g2[0] == 'ok':
+                        break
+        return w, before, after
+
+    with cf.ThreadPoolExecutor(max_workers=workers) as ex:
+        res = list(ex.map(one, todo))
+    by = {}
+    for w, b, af in res:
+        s = by.setdefault(w, [0, 0, 0.0, 0.0, 0])
+        s[0] += b[0] == 'ok'
+        s[1] += af[0] == 'ok'
+        s[2] += b[1]
+        s[3] += af[1]
+        s[4] += 1
+    for w, s in by.items():
+        print('%-6s 게임 속 받아쓰기 ok %d%s / %d · 평균 점수 %.2f%s' % (w, s[0], (' → %d' % s[1]) if fix else '', s[4], s[2] / s[4], (' → %.2f' % (s[3] / s[4])) if fix else ''), flush=True)
+    return 0
+
+
 def report(a):
     cnt, secs, chars = {}, {}, 0
     for w, c, t in jobs():
@@ -654,7 +791,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if not a:
         sys.exit(__doc__)
-    cmd = {'probe': probe, 'gen': gen, 'check': check, 'build': build, 'report': report}
+    cmd = {'probe': probe, 'gen': gen, 'check': check, 'gamecheck': gamecheck, 'build': build, 'report': report}
     if a[0] == 'all':
         sys.exit(gen(a[1:]) or check(a[1:] + ['--fix']) or build(a[1:]))
     if a[0] in cmd:

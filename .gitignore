@@ -23,3 +23,8 @@
 __pycache__/
 *.pyc
 *.tmp
+
+# 예전 목소리 (되돌릴 때 쓰는 보관본)
+/assets/voice_src_prev/
+/assets/voice_prev/
+/assets/voice_src_alt/

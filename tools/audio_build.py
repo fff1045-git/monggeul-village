@@ -43,7 +43,7 @@ ONE = {
 STEPS = ['grass', 'dirt', 'stone', 'sand', 'wood']
 # 환경음: 이름 → (목표 RMS dB, 봉우리 상한 dB)
 AMB = {'amb_water': (-24, -8), 'amb_night': (-25, -9), 'amb_birds': (-24, -7), 'amb_fire': (-25, -13)}
-MUSIC = ['bgm_day', 'bgm_night', 'bgm_home']
+MUSIC = ['bgm_day', 'bgm_night', 'bgm_home', 'bgm_bard']      # bgm_bard: 바닷가 손님(음유시인)의 노래 — 한 번 부르는 곡 (js/beach.js)
 MUSIC_LUFS = -20.0
 
 

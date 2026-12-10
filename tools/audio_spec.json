@@ -21,6 +21,12 @@
    "prompt": "Cozy life-sim theme for the inside of a small warm cottage. Instrumental only. 88 BPM, C major, 4/4. A music box and a high kalimba (thumb piano) play a sweet, simple pentatonic melody an octave up with softly arpeggiated chords - Cmaj7, Am7, Fmaj7, G7 - over a soft warm synth pad and a light round bass. No drums, no percussion, no vocals, no strings. Snug, homely, intimate and close, dry and warm with a touch of tape saturation, modern lo-fi cozy game soundtrack. Sparse and gentle with steady, even energy so it can loop, ending softly on a C major chord."
   },
   {
+   "name": "bgm_bard",
+   "kind": "music",
+   "seconds": 40,
+   "prompt": "A wandering minstrel's welcome song, played on a sunny beach for a cozy little village. Instrumental only. 96 BPM, D major, gentle 6/8 lilt. A solo lute plays a warm, singable folk melody over fingerpicked arpeggios - chords D, G, A, Bm, G, A, D - and a soft wooden recorder answers the melody in the second phrase. A light frame drum and a quiet shaker keep a swaying, walking rhythm. Friendly, heartfelt and a little playful, like a traveling bard greeting a new friend. Intimate and close-mic'd, warm and acoustic, cozy game soundtrack. Starts right away with the lute, grows gently, and ends on a final strummed D major chord that rings out. No vocals, no synths, no electric instruments."
+  },
+  {
    "name": "pop",
    "kind": "sfx",
    "seconds": 0.5,

@@ -195,7 +195,7 @@
     A.track = pickTrack();
     for (const k in TR) {
       const tr = TR[k], el = tr.el;
-      const on = k === A.track && !A.muted && !document.hidden;
+      const on = k === A.track && !A.muted && !document.hidden && !A.hold;    // A.hold: 다른 곡(음유시인의 노래 등)이 흐르는 동안 배경 음악을 줄인다
       tr.vol = on ? Math.min(1, tr.vol + dt / 2.5) : Math.max(0, tr.vol - dt / 1.6);
       if (on && el.paused && !tr.wait) {
         if (tr.gap > 0) tr.gap -= dt;                                 // 곡이 끝나면 잠깐 쉬었다가 다시

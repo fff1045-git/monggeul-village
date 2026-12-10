@@ -38,12 +38,14 @@ if (fs.existsSync(path.join(root, 'assets/manifest.js'))) {
   const t = read('assets/manifest.js');
   man = Object.assign(man, JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)), { player: null, embedded: [] });
 }
-const glbs = [man.house, man.interior, ...Object.values(man.furniture || {}), ...Object.values(man.crops || {})].filter((n) => n && fs.existsSync(path.join(root, 'assets', n + '.js')));
+const glbs = [man.house, man.interior, man.bard, man.boat, ...Object.values(man.furniture || {}), ...Object.values(man.crops || {})].filter((n) => n && fs.existsSync(path.join(root, 'assets', n + '.js')));
 man.embedded = glbs;
 const manifest = 'window.G_MANIFEST = ' + JSON.stringify(man) + '; window.G_SINGLE = true; try { window.createImageBitmap = undefined; } catch (e) {}';
 
 const out = [
   '<title>몽글마을</title>',
+  // 아티팩트 검색용 설명 (게시 규칙: 페이지를 고칠 때마다 있어야 한다)
+  '<meta name="claude:search" content="몽글마을은 브라우저에서 바로 하는 아기자기한 3D 생활 게임입니다. 마을을 걸으며 나무를 흔들고 곤충을 잡고 낚시하고, 텃밭을 가꾸고 집을 꾸미며, 목소리로 말하는 동물 이웃들과 이야기를 나눕니다. 따뜻한 파스텔 색의 숲과 집, 낮과 밤이 바뀌는 작은 마을이 펼쳐집니다. 코지 게임, 힐링 게임, 생활 시뮬레이션이라고도 부릅니다.">',
   '<link rel="preconnect" href="https://fonts.googleapis.com">',
   '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
   '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">',

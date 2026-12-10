@@ -341,7 +341,7 @@
     const V = G.voice;
     if (!V || !D.text || !V.on()) return;
     const n = D.speaker ? npcOfActor(D.speaker) : null;
-    const key = n ? n.id : D.speaker ? null : 'guide';                    // 말하는 이가 없는 줄 = 안내
+    const key = n ? n.id : D.speaker ? (D.speaker.vkey || null) : 'guide';   // 말하는 이가 없는 줄 = 안내 · 마을 사람이 아닌 손님은 제 목소리 묶음(vkey, 예: 바닷가의 해랑 'bard')
     if (!key) return;
     D._vq = { key, text: D.text, actor: D.speaker, t: 0, h: null };
     if (D.speaker) D.speaker.talking = 0;                                 // 입은 소리가 날 때 움직인다

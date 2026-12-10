@@ -40,7 +40,9 @@ window.G_MANIFEST = {
     "interior",
     "veg_plot_wood_full",
     "veg_plot_stone_full",
-    "house"
+    "house",
+    "evt_bard",
+    "evt_boat"
   ],
   "crops": {
     "carrot": "veg_carrot",
@@ -211,5 +213,7 @@ window.G_MANIFEST = {
         ]
       }
     ]
-  }
+  },
+  "bard": "evt_bard",
+  "boat": "evt_boat"
 };

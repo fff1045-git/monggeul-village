@@ -18,13 +18,25 @@
     if (G.game && G.game.onKey) G.game.onKey(e.code);
   });
   window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
-  // 마우스 왼쪽 버튼 = Space (게임 화면을 눌렀을 때만 — 버튼 · 창 · 대화 상자는 각자 처리한다. 꾸미기 화면에서는 끌어서 돌리는 데 쓰므로 뺀다)
-  window.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || !e.target || e.target.id !== 'c') return;
-    const g = G.game;
-    if (!g || !g.onKey || g.state !== 'play' || UI.modal || (G.lookStage && G.lookStage.open)) return;
-    g.onKey('Space');
-  });
+  // 마우스: 왼쪽 버튼 = 도구 쓰기(Space, 대화 중이면 다음 대사), 오른쪽 버튼 = 누른 곳으로 걷기 (js/game.js 의 GM.onMouse 가 처리)
+  // 게임 화면(캔버스)을 눌렀을 때만 받는다 — 버튼 · 창 · 대화 상자는 각자 처리하고, 꾸미기 화면은 끌어서 돌리는 데 쓰므로 뺀다.
+  // 두 버튼을 함께 누르는 경우도 있어서(오른쪽으로 걷다가 왼쪽으로 휘두르기) 눌린 버튼 묶음(buttons)이 바뀐 것을 본다
+  let mouseHeld = 0;
+  function onMouseButtons(e) {
+    if (e.pointerType !== 'mouse') return;
+    const now = e.buttons & 3, g = G.game, onCanvas = !!(e.target && e.target.id === 'c');
+    if (g && g.onMouse && !(G.lookStage && G.lookStage.open)) {
+      if ((now & 1) && !(mouseHeld & 1) && onCanvas) g.onMouse(0, e.clientX, e.clientY, 'down');
+      if ((now & 2) && !(mouseHeld & 2) && onCanvas) g.onMouse(2, e.clientX, e.clientY, 'down');
+      if (!(now & 2) && (mouseHeld & 2)) g.onMouse(2, e.clientX, e.clientY, 'up');
+      if (e.type === 'pointermove') g.onMouse(-1, e.clientX, e.clientY, 'move');
+    }
+    mouseHeld = now;
+  }
+  window.addEventListener('pointerdown', onMouseButtons);
+  window.addEventListener('pointermove', onMouseButtons);
+  window.addEventListener('pointerup', onMouseButtons);
+  window.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'c') e.preventDefault(); });   // 오른쪽 버튼은 이동에 쓴다
   window.addEventListener('blur', () => { input.keys = {}; });
   window.addEventListener('wheel', (e) => { if (!UI.modal && G.game && G.game.onWheel) G.game.onWheel(Math.sign(e.deltaY)); }, { passive: true });
 
@@ -53,6 +65,8 @@
       const d = Math.max(size.x, size.y, size.z, 0.05) * 0.66;
       cam.left = -d; cam.right = d; cam.top = d; cam.bottom = -d; cam.updateProjectionMatrix();
       cam.position.set(cen.x + 4.5, cen.y + 4.2, cen.z + 9); cam.lookAt(cen);
+      // 굽는 도중에 창 크기가 바뀌면(resize) 캔버스가 화면 크기로 돌아가, 그 뒤에 굽는 아이콘(맨 끝의 도구들)이 빈 그림이 된다 → 구울 때마다 크기를 확인한다
+      if (renderer.domElement.width !== S || renderer.domElement.height !== S) { renderer.setPixelRatio(1); renderer.setSize(S, S, false); }
       renderer.clear();
       renderer.render(scene, cam);
       ctx.clearRect(0, 0, OUT, OUT);
@@ -153,7 +167,7 @@
     $('dlg-choices').innerHTML = '';
     D.line();
   };
-  D.line = function () { D.text = D.lines[D.i]; D.shown = 0; D.t = 0; $('dlg-text').textContent = ''; $('dlg-next').style.visibility = 'hidden'; $('dlg-choices').innerHTML = ''; if (D.speaker) D.speaker.talking = 1; };
+  D.line = function () { D.text = D.lines[D.i]; D.shown = 0; D.t = 0; D.at = performance.now(); $('dlg-text').textContent = ''; $('dlg-next').style.visibility = 'hidden'; $('dlg-choices').innerHTML = ''; if (D.speaker) D.speaker.talking = 1; };
   D.update = function (dt) {
     if (!D.open || D.shown >= D.text.length) return;
     D.t += dt * 34;
@@ -186,7 +200,10 @@
       return true;
     }
     if (code === 'KeyE' || code === 'Space' || code === 'Enter' || code === 'Escape') {
-      if (typing) { D.shown = D.text.length; $('dlg-text').textContent = D.text; D.lineDone(); }
+      // 한 번 누르면 바로 다음 대사로 넘어간다 (글자가 다 나오기를 기다리지 않는다, 목소리도 다음 줄로).
+      // 다만 고를 말이 남은 마지막 줄이거나, 줄이 바뀐 지 0.35초 안에 또 눌린 경우(두 번 눌림)는 글만 마저 보여 준다
+      const fresh = performance.now() - (D.at || 0) < 350;
+      if (typing && ((last && D.choices) || fresh)) { D.shown = D.text.length; $('dlg-text').textContent = D.text; D.lineDone(); }
       else if (!last) { D.i++; snd('click'); D.line(); }
       else { snd('click'); D.close(false); }
     }
@@ -312,7 +329,8 @@
     $('btn-new').onclick = () => { if (!sure) { sure = true; $('btn-new').textContent = '정말요? 한 번 더 누르면 지워져요'; return; } G.game.start(false); };
     $('btn-howto').onclick = () => { $('modal').hidden = false; for (const p of document.querySelectorAll('#modal .panel')) p.hidden = p.id !== 'p-help'; UI.modal = 'p-help'; };
   };
-  UI.hideTitle = () => { $('title').hidden = true; };
+  // 누른 단추에 초점이 남아 있으면 Space · Enter 가 그 단추를 또 누르게 되므로 초점을 뗀다
+  UI.hideTitle = () => { $('title').hidden = true; const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); };
 
   /* ------------------------------------------------------------ 터치 조작 */
   function setupTouch() {

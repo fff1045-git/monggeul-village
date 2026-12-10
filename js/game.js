@@ -248,7 +248,10 @@
     const cp = G.camera.position;
     // 카메라와 주인공 사이에 선 나무(주인공 앞쪽으로 8 안)는 가리지 않아도 미리 비쳐 보이게 한다
     const fx = cam.focus ? (P.x + cam.focus.x) / 2 : P.x, fz = cam.focus ? Math.min(P.z, cam.focus.z) : P.z, wide = cam.focus ? 1.6 : 0.5;
-    const inFront = (tr) => { const dz = tr.z - fz; return dz > 0.3 && dz < 8 && Math.abs(tr.x - fx) < tr.def.radius * tr.scale + wide; };
+    // 카메라 쪽 방향(땅 위): 보통은 남쪽(+z)이지만 장면 연출(cam.yawWant)로 돌아가 있을 수 있다
+    let ux = cp.x - fx, uz = cp.z - fz;
+    const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+    const inFront = (tr) => { const ax = tr.x - fx, az = tr.z - fz, along = ax * ux + az * uz, side = Math.abs(ax * uz - az * ux); return along > 0.3 && along < 8 && side < tr.def.radius * tr.scale + wide; };
     for (const tr of GM.trees) {
       const want = canFade && (inFront(tr) || hidesSomeone(tr, tr.obj.position.y, cp)) ? 1 : 0;
       tr.fade = damp(tr.fade, want, 9, dt);
@@ -268,10 +271,14 @@
         const k = tr.shake * tr.shake;
         tr.canopy.rotation.z = Math.sin(tr.shake * 26) * 0.09 * k; tr.canopy.rotation.x = Math.cos(tr.shake * 21) * 0.06 * k;
       }
+      const fruitShow = tr.fade < 0.55;                         // 잎이 비쳐 보일 때는 열매도 숨긴다 (안 그러면 열매만 공중에 떠 보인다)
       for (const f of tr.fruits) if (!f.on) {
         f.t -= dt;
-        if (f.t <= 0) { f.on = true; f.mesh.visible = true; f.grow = 0; }
-      } else if (f.grow !== undefined && f.grow < 1) { f.grow = Math.min(1, f.grow + dt * 0.8); f.mesh.scale.setScalar(1.35 * G.ease.outBack(f.grow)); }
+        if (f.t <= 0) { f.on = true; f.mesh.visible = fruitShow; f.grow = 0; }
+      } else {
+        if (f.mesh.visible !== fruitShow) f.mesh.visible = fruitShow;
+        if (f.grow !== undefined && f.grow < 1) { f.grow = Math.min(1, f.grow + dt * 0.8); f.mesh.scale.setScalar(1.35 * G.ease.outBack(f.grow)); }
+      }
     }
     // 배경 나무도 주인공이나 이웃을 가리면 똑같이 비쳐 보이게 한다 (가까이 있는 것만 본다)
     for (const tr of PR.sceneTrees || []) {
@@ -538,6 +545,104 @@
     }
   }
 
+  /* ------------------------------------------------------------ 마우스: 오른쪽 = 누른 곳으로 걷기, 왼쪽 = 도구 쓰기 */
+  // nav: 마우스로 정한 갈 곳. tree 가 있으면 그 나무 앞에서 멈추고 흔든다.
+  // 오른쪽 버튼을 누른 채 끌거나(또는 잠깐 누르고 있으면) 커서가 가리키는 곳을 계속 따라 걷는다(follow)
+  const nav = (GM.nav = { on: false, x: 0, z: 0, tree: null, best: 1e9, stall: 0, indoor: false, hold: false, follow: false, t: 0, sx: 0, sy: 0, x0: 0, y0: 0 });
+  const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
+  function aim(cx, cy) {
+    const r = G.renderer.domElement.getBoundingClientRect();
+    _ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    _ray.setFromCamera(_ndc, G.camera);
+    return _ray;
+  }
+  // 커서 아래의 땅 (집 안이면 마루, 물 위면 물낯). 땅 높이가 곳마다 달라서 몇 번 고쳐 가며 맞춘다. t = 카메라에서의 거리
+  function groundAt(ray) {
+    const o = ray.ray.origin, d = ray.ray.direction;
+    if (d.y > -0.03) return null;
+    let h = GM.indoor ? 0.03 : P.y, x = o.x, z = o.z, t = 0;
+    for (let i = 0; i < 6; i++) {
+      t = (h - o.y) / d.y;
+      if (t < 0) return null;
+      x = o.x + d.x * t; z = o.z + d.z * t;
+      h = GM.indoor ? 0.03 : Math.max(W.heightAt(x, z), W.WL);
+    }
+    return { x, z, t };
+  }
+  // 커서 아래의 흔들 수 있는 나무 (땅보다 앞에 있을 때만, 비쳐 보이게 해 둔 나무는 빼고)
+  function treeAt(ray, g) {
+    if (GM.indoor) return null;
+    const objs = [];
+    for (const tr of GM.trees) if (tr.obj.visible && tr.fade < 0.5 && Math.abs(tr.x - P.x) < 40 && Math.abs(tr.z - P.z) < 40) objs.push(tr.obj);
+    const hit = ray.intersectObjects(objs, true)[0];
+    if (!hit || (g && g.t < hit.distance)) return null;
+    let o = hit.object;
+    while (o && objs.indexOf(o) < 0) o = o.parent;
+    return GM.trees.find((t) => t.obj === o) || null;
+  }
+  // 누른 곳 표시 (땅에 잠깐 퍼지는 동그라미)
+  let mark = null;
+  function clickMark(x, z) {
+    if (!mark) {
+      mark = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.23, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff3d2, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+      mark.renderOrder = 4; mark.userData.t = 1;
+    }
+    const sc = G.activeScene || G.scene;
+    if (mark.parent !== sc) sc.add(mark);
+    mark.position.set(x, (GM.indoor ? 0.03 : Math.max(W.heightAt(x, z), W.WL)) + 0.04, z);
+    mark.userData.t = 0;
+  }
+  function goTo(x, z, tree) {
+    nav.on = true; nav.x = x; nav.z = z; nav.tree = tree || null; nav.best = 1e9; nav.stall = 0; nav.indoor = GM.indoor;
+    if (!tree) clickMark(x, z);
+  }
+  function arrive() {
+    const tr = nav.tree;
+    nav.on = false; nav.tree = null;
+    if (tr) { P.yaw = Math.atan2(tr.x - P.x, tr.z - P.z); P.yawTarget = undefined; shakeTree(tr); }
+  }
+  GM.onMouse = function (btn, cx, cy, kind) {
+    if (kind === 'move') {
+      nav.sx = cx; nav.sy = cy;
+      if (nav.hold && !nav.follow && Math.hypot(cx - nav.x0, cy - nav.y0) > 12) nav.follow = true;
+      return;
+    }
+    if (btn === 2 && kind === 'up') { nav.hold = false; nav.follow = false; return; }
+    if (GM.state !== 'play') return;
+    G.audio.init();
+    if (UI.dialog.open) { if (btn === 0) UI.dialog.key('Space'); return; }      // 대화 중: 왼쪽 버튼 = 다음 대사
+    if (UI.modal) return;
+    const ray = aim(cx, cy), g = groundAt(ray);
+    if (btn === 2) {                                                              // 오른쪽: 걷기 (나무를 누르면 다가가서 흔든다)
+      if (GM.fishing) return;
+      nav.hold = true; nav.follow = false; nav.t = 0; nav.sx = nav.x0 = cx; nav.sy = nav.y0 = cy;
+      const tr = treeAt(ray, g);
+      if (tr) goTo(tr.x, tr.z, tr); else if (g) goTo(g.x, g.z, null);
+      return;
+    }
+    if (btn !== 0) return;
+    if (GM.fishing) { GM.onKey('Space'); return; }                               // 왼쪽: 도구 (낚시 중이면 당기기)
+    if (P.lock > 0) return;
+    if (GM.tool === 0) {                                                          // 빈손: 나무를 누르면 다가가서 흔들고, 아니면 앞에 있는 것과 (E 와 같다)
+      const tr = treeAt(ray, g);
+      if (tr) { goTo(tr.x, tr.z, tr); return; }
+      GM.onKey('Space');
+      return;
+    }
+    if (g && Math.hypot(g.x - P.x, g.z - P.z) > 0.4) { P.yaw = Math.atan2(g.x - P.x, g.z - P.z); P.yawTarget = undefined; }   // 누른 쪽을 보고 쓴다
+    nav.on = false;
+    GM.onKey('Space');
+  };
+  function updateNav(dt) {
+    if (mark && mark.userData.t < 1) { const t = (mark.userData.t = Math.min(1, mark.userData.t + dt / 0.5)); mark.scale.setScalar(0.7 + t * 0.9); mark.material.opacity = 0.9 * (1 - t); }
+    if (!nav.hold) return;
+    nav.t += dt;
+    if (!nav.follow && !nav.tree && nav.t > 0.35) nav.follow = true;               // 누르고 있으면 커서를 따라 계속 걷는다
+    if (!nav.follow || GM.state !== 'play' || UI.dialog.open || UI.modal || GM.fishing) return;
+    const g = groundAt(aim(nav.sx, nav.sy));
+    if (g) { nav.on = true; nav.x = g.x; nav.z = g.z; nav.tree = null; nav.best = 1e9; nav.stall = 0; nav.indoor = GM.indoor; }
+  }
+
   /* ------------------------------------------------------------ 주인공 이동 */
   const _q = { x: 0, z: 0 };
   function updatePlayer(dt) {
@@ -548,12 +653,24 @@
       ix = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + j.x;
       iy = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - j.y;
     }
+    // 키보드 · 조이스틱으로 움직이거나, 집을 드나들었으면 마우스로 정한 갈 곳은 그만둔다
+    if (nav.on && (ix || iy || nav.indoor !== GM.indoor)) { nav.on = false; nav.tree = null; }
     let len = Math.hypot(ix, iy);
     if (len > 1) { ix /= len; iy /= len; len = 1; }
     const run = k.ShiftLeft || k.ShiftRight || (G.input.touch && len > 0.92);
     const maxS = (run ? 5.5 : 3.3) * (GM.indoor ? 0.8 : 1);
     const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
-    const tvx = (cy * ix - sy * iy) * maxS, tvz = (-sy * ix - cy * iy) * maxS;
+    let tvx = (cy * ix - sy * iy) * maxS, tvz = (-sy * ix - cy * iy) * maxS, steer = len;
+    if (free && nav.on && !len) {                                     // 마우스로 정한 곳으로 걷는다 (Shift 를 누르고 있으면 달린다)
+      const dx = nav.x - P.x, dz = nav.z - P.z, d = Math.hypot(dx, dz);
+      const stopAt = nav.tree ? 0.46 * nav.tree.scale + 0.62 : 0.1;  // 나무는 흔들 수 있는 거리에서 멈춘다
+      if (d <= stopAt) arrive();
+      else {
+        if (d < nav.best - 0.01) { nav.best = d; nav.stall = 0; }
+        else if ((nav.stall += dt) > 0.5) { if (nav.tree && d < stopAt + 1.1) arrive(); else nav.on = false; }   // 막혀서 더 못 다가간다
+        if (nav.on) { const sp = maxS * Math.min(1, 0.35 + d * 0.9); tvx = (dx / d) * sp; tvz = (dz / d) * sp; steer = 1; }
+      }
+    }
     P.vx = damp(P.vx, tvx, 13, dt); P.vz = damp(P.vz, tvz, 13, dt);
     P.speed = Math.hypot(P.vx, P.vz);
     if (P.speed > 0.03) {
@@ -562,7 +679,7 @@
       let gy = GM.groundY(_q.x, _q.z);
       if (isNaN(gy)) { gy = GM.groundY(_q.x, P.z); if (!isNaN(gy)) _q.z = P.z; else { gy = GM.groundY(P.x, _q.z); if (!isNaN(gy)) _q.x = P.x; } }
       if (!isNaN(gy)) { P.x = _q.x; P.z = _q.z; }
-      if (len > 0.1) P.yawTarget = Math.atan2(P.vx, P.vz);
+      if (steer > 0.1) P.yawTarget = Math.atan2(P.vx, P.vz);
       P.stepD += P.speed * dt;
       const stride = run ? 1.2 : 0.82;
       if (P.stepD > stride) {
@@ -613,7 +730,7 @@
     if (cam.focus) return out.set((P.x + cam.focus.x) / 2, P.y + 0.95, (P.z + cam.focus.z) / 2);
     return out.set(P.x, P.y + 0.95, P.z);
   }
-  function snapCamera() { camTarget(cam.t); cam.yaw = GM.indoor ? Math.PI / 4 : 0; }
+  function snapCamera() { camTarget(cam.t); cam.yaw = GM.indoor ? Math.PI / 4 : 0; nav.on = false; nav.tree = null; nav.hold = false; nav.follow = false; }
   function updateCamera(dt) {
     if (GM.state === 'title') {
       cam.orbit += dt * 0.06;
@@ -630,7 +747,7 @@
     cam.t.x = damp(cam.t.x, _t.x, 6, dt); cam.t.y = damp(cam.t.y, _t.y, 6, dt); cam.t.z = damp(cam.t.z, _t.z, 6, dt);
     const zt = cam.look ? 0.5 : cam.focus ? 0.66 : cam.zoomT || 1;
     cam.zoom = damp(cam.zoom, zt, 5, dt);
-    const yawT = GM.indoor ? Math.PI / 4 : 0;
+    const yawT = GM.indoor ? Math.PI / 4 : (typeof cam.yawWant === 'number' ? cam.yawWant : 0);   // yawWant: 장면 연출용 방향 (js/beach.js 가 바닷가 쪽을 보게 한다)
     cam.yaw = damp(cam.yaw, yawT, 6, dt);
     const pitch = GM.indoor ? 0.62 : lerp(0.36, 0.74, G.sat((cam.zoom - 0.5) / 1.0));
     cam.pitch = damp(cam.pitch, pitch, 5, dt);
@@ -747,7 +864,10 @@
     UI.showTitle(!!saved);
     updateCamera(0.016);
   };
+  let starting = false;
   GM.start = async function (cont) {
+    if (starting || GM.state !== 'title') return;      // 시작 단추가 두 번 눌려도 한 번만
+    starting = true;
     G.audio.init();
     snd('click');
     await UI.fade(true);
@@ -774,6 +894,7 @@
     for (let i = GM.tasks.length - 1; i >= 0; i--) { const k = GM.tasks[i]; k.t -= dt; if (k.t <= 0) { GM.tasks.splice(i, 1); k.fn(); } }
     if (P.lock > 0) P.lock -= dt;
     if (GM.state === 'play') G.env.update(dt); else G.env.apply();
+    updateNav(dt);
     updatePlayer(dt);
     updateTool(dt);
     updateDrops(dt); updateTrees(dt); updateFlowers(dt);

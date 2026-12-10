@@ -459,7 +459,8 @@
     },
     targets(out) {
       for (const n of npcs) {
-        const counter = n.id === 'moka';   // 모카는 좌판 너머에 있으니 좌판 앞에서 말을 건다
+        if (n.state === 'evt') continue;    // 이벤트(바닷가 손님 등)가 움직이는 중
+        const counter = n.id === 'moka' && !n.away;   // 모카는 좌판 너머에 있으니 좌판 앞에서 말을 건다 (좌판을 떠나 있을 때는 빼고)
         const tx = n.x, tz = counter ? n.z + 1.7 : n.z;
         if (GM.dist(tx, tz) < 3.5) out.push({ x: tx, z: tz, r: counter ? 0.95 : 0.4, h: 1.75, label: CH.FOLK[n.id].name + '에게 말 걸기', act: () => talk(n), pri: -0.4 });
       }
@@ -471,6 +472,7 @@
           n.actor.setMotion('idle');
           const pd = GM.indoor ? 99 : GM.dist(n.x, n.z);
           if (pd < 2.4) n.yawT = Math.atan2(P.x - n.x, P.z - n.z);
+          else if (n.faceAt) n.yawT = Math.atan2(n.faceAt.x - n.x, n.faceAt.z - n.z);   // 바라볼 곳이 정해져 있다 (바닷가 모임 등, js/beach.js)
           else if (n.id === 'moka') n.yawT = 0;
           if (n.t <= 0 && n.wander > 0.5 && pd > 2.2) {
             const a = R() * TAU, d = R() * n.wander, tx = n.hx + Math.cos(a) * d, tz = n.hz + Math.sin(a) * d;
