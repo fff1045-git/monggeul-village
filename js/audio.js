@@ -93,6 +93,7 @@
     whoosh: [0.55, 0.08], splash: [0.8, 0.05], plop: [0.6, 0.1], bite: [0.85, 0], water: [0.7, 0.05], click: [0.4, 0.03],
     tick: [0.28, 0.04], open: [0.5, 0.02], close: [0.45, 0.02], plant: [0.65, 0.08], pull: [0.65, 0.04], door: [0.7, 0.03],
     sleep: [0.6, 0], nope: [0.45, 0.02],
+    press: [0.5, 0.05], start: [0.6, 0], morning: [0.55, 0], clap: [0.6, 0.02],
   };
   const STEP_VOL = { grass: 0.34, dirt: 0.36, sand: 0.32, stone: 0.3, wood: 0.34 };
   let lastStep = -1;
@@ -109,12 +110,15 @@
     if (name === 'blip') { if (!bank.blip) return false; shot(bank.blip, 0.26, ((o && o.pitch) || 1) * rnd(0.95, 1.06)); return true; }
     const b = bank[name], m = MIX[name];
     if (!b || !m) return false;
-    shot(b, m[0], 1 + rnd(-m[1], m[1]));
+    shot(b, m[0] * (o && o.vol != null ? o.vol : 1), 1 + rnd(-m[1], m[1]));   // o.vol: 멀리서 나는 소리를 작게
     return true;
   }
+  const ALT = { press: 'click', start: 'get', morning: 'get' };        // 새 소리가 묶음에 없으면(예전 묶음 등) 비슷한 소리로 — 아무 소리도 안 나는 일이 없게
   A.play = function (name, o) {
     if (!ctx || A.muted) return;
-    try { if (!sample(name, o) && SYN[name]) SYN[name](o); } catch (e) { /* 오디오 오류는 무시 */ }
+    if (name === 'press') A.pressAt = performance.now();               // 단추를 누른 소리 (js/ui.js) — 같은 누름의 click · tick 은 겹쳐 내지 않는다
+    else if ((name === 'click' || name === 'tick') && performance.now() - (A.pressAt || 0) < 450) return;
+    try { if (!sample(name, o) && !(ALT[name] && sample(ALT[name], o)) && SYN[name]) SYN[name](o); } catch (e) { /* 오디오 오류는 무시 */ }
   };
 
   /* ------------------------------------------------------------ 환경음 (끝과 처음을 겹쳐 이어 붙이는 반복 재생) */

@@ -341,15 +341,29 @@
     S.songLen = sg.len;
     UI.toast('♪ 해랑의 노래 「' + sg.title + '」');
   }
-  function stopSong() {
+  function stopSong(ended) {
     const el = S.song;
     S.song = null;
     if (el) { try { el.pause(); } catch (e) { /* 무시 */ } }
     G.audio.hold = false;
     if (S.bard) { S.bard.playing = 0; }
     releaseCam();
+    if (ended) applause();
     const f = S.songEnd; S.songEnd = null; S.step = '';
     if (f) f();
+  }
+  // 노래가 끝까지 불리면 들은 이들이 박수를 친다 (가까이 있을 때만, 멀수록 작게). 환영 노래 뒤의 환호는 afterSong 이 맡는다
+  function applause() {
+    if (GM.indoor) return;
+    const d = GM.dist(BARD.x, BARD.z);
+    if (d > 24) return;
+    snd('clap', { vol: d < 8 ? 1 : Math.max(0.25, 1 - (d - 8) / 16) });
+    if (S.s !== 'done') return;
+    if (S.bard) S.bard.play('cheer');
+    for (const id in RING) {
+      const n = npc(id);
+      if (n && !n.actor.busy && n.state !== 'talk' && Math.hypot(n.x - BARD.x, n.z - BARD.z) < 12) n.actor.play('cheer');
+    }
   }
   function updateSong(dt) {
     S.t += dt;
@@ -359,16 +373,16 @@
     if (S.camHeld && G.guide) G.guide.idle = 0;                       // 노래를 보고 있는 동안에는 조작 안내 카드를 띄우지 않는다
     const d = GM.indoor ? 99 : GM.dist(BARD.x, BARD.z);
     const near = d < 7 ? 1 : Math.max(0, 1 - (d - 7) / 25);
-    G.audio.hold = near > 0.25;
-    if (G.audio.hold && G.chatter && 'quiet' in G.chatter) G.chatter.quiet = Math.max(G.chatter.quiet || 0, 0.8);   // 노래가 들리는 곳에서는 다들 조용히 듣는다
+    G.audio.hold = true;                                               // 해랑이 노래하는 동안에는 배경 음악을 잠시 멈춘다 (사용자 요청 2026-12-11, 끝나면 다시 나온다)
+    if (near > 0.25 && G.chatter && 'quiet' in G.chatter) G.chatter.quiet = Math.max(G.chatter.quiet || 0, 0.8);   // 노래가 들리는 곳에서는 다들 조용히 듣는다
     if (el) {
       const dur = el.duration > 0 && isFinite(el.duration) ? el.duration : S.songLen, c = el.currentTime || 0;
       const fade = Math.min(1, S.t / 0.6, (dur - c) / 0.5 + 0.2);
       el.volume = G.audio.muted ? 0 : Math.max(0, Math.min(1, 0.72 * fade * near));
       if (S.bard) S.bard.songT = c;
-      if (el.ended || (c > 1 && c >= dur - 0.05)) { stopSong(); return; }
+      if (el.ended || (c > 1 && c >= dur - 0.05)) { stopSong(true); return; }
     } else if (S.bard) S.bard.songT = S.t;
-    if (!el && S.t > (G.audio.muted || S.songFail ? 4 : S.songLen)) { stopSong(); return; }
+    if (!el && S.t > (G.audio.muted || S.songFail ? 4 : S.songLen)) { stopSong(true); return; }
     if (S.t > 90) { stopSong(); return; }
     // 기타에서 음표가 날아오른다
     S.noteT -= dt;
@@ -412,6 +426,18 @@
     noteTex = [make(false), make(true)];
     return noteTex;
   }
+  // 해랑 모델에서 높이 yMin 위쪽(머리 · 모자 챙)이 앞으로 가장 많이 나온 곳 (해랑 기준 z, 미터)
+  function frontOf(group, yMin) {
+    let z = 0.3;
+    const v = new THREE.Vector3();
+    group.updateMatrixWorld(true);
+    group.traverse((m) => {
+      if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return;
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 2) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); group.worldToLocal(v); if (v.y > yMin && v.z > z) z = v.z; }
+    });
+    return Math.min(z, 0.8);
+  }
   function spawnNote() {
     if (!S.bard || !S.shown) return;
     const tex = noteTextures();
@@ -426,9 +452,12 @@
     if (mat.map !== map) { mat.map = map; mat.needsUpdate = true; }
     mat.color.setHex(NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)]);
     // 기타 둘레 (해랑 앞, 가슴 높이) — 해랑의 몸 좌표에서 세상 좌표로
-    _nv.set((Math.random() - 0.5) * 0.4 + 0.05, 0.6 + Math.random() * 0.22, 0.3 + Math.random() * 0.08);
+    // 모자 챙보다 앞에서 생겨 앞쪽으로 흘러 올라간다 (사용자: "음표가 … 모자를 뚫고 지나간다. 모자 앞에서 흘러가게", 2026-12-11)
+    if (S.noteFront == null) S.noteFront = frontOf(S.bard.group, 0.6) + 0.12;
+    _nv.set((Math.random() - 0.5) * 0.4 + 0.05, 0.45 + Math.random() * 0.2, S.noteFront + Math.random() * 0.06);
     S.bard.group.localToWorld(_nv);
-    Object.assign(n, { on: true, t: 0, x0: _nv.x, y0: _nv.y, z0: _nv.z, life: 1.7 + Math.random() * 0.8, rise: 1.1 + Math.random() * 0.8, sw: 0.1 + Math.random() * 0.14, ph: Math.random() * 6.28, size: 0.24 + Math.random() * 0.12, dx: (Math.random() - 0.5) * 0.7, dz: (Math.random() - 0.5) * 0.5 });
+    const fwd = 0.08 + Math.random() * 0.25, side = (Math.random() - 0.5) * 0.5;   // 해랑이 보는 쪽(앞)으로만 · 옆으로 조금
+    Object.assign(n, { on: true, t: 0, x0: _nv.x, y0: _nv.y, z0: _nv.z, life: 1.7 + Math.random() * 0.8, rise: 1.1 + Math.random() * 0.8, sw: 0.1 + Math.random() * 0.14, ph: Math.random() * 6.28, size: 0.24 + Math.random() * 0.12, dx: Math.sin(BARD.yaw) * fwd + Math.cos(BARD.yaw) * side, dz: Math.cos(BARD.yaw) * fwd - Math.sin(BARD.yaw) * side });
     n.s.visible = true;
   }
   function updateNotes(dt) {

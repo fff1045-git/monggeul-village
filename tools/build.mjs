@@ -38,7 +38,7 @@ if (fs.existsSync(path.join(root, 'assets/manifest.js'))) {
   const t = read('assets/manifest.js');
   man = Object.assign(man, JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)), { player: null, embedded: [] });
 }
-const glbs = [man.house, man.interior, man.bard, man.boat, ...Object.values(man.furniture || {}), ...Object.values(man.crops || {})].filter((n) => n && fs.existsSync(path.join(root, 'assets', n + '.js')));
+const glbs = [man.house, man.interior, man.bard, man.boat, ...Object.keys(man).filter((k) => /^in_/.test(k)).map((k) => man[k]), ...Object.values(man.furniture || {}), ...Object.values(man.crops || {})]   // in_*: 이웃집 · 텐트 안 (js/interior.js).filter((n) => n && fs.existsSync(path.join(root, 'assets', n + '.js')));
 man.embedded = glbs;
 const manifest = 'window.G_MANIFEST = ' + JSON.stringify(man) + '; window.G_SINGLE = true; try { window.createImageBitmap = undefined; } catch (e) {}';
 

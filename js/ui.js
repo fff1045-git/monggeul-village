@@ -34,6 +34,15 @@
     mouseHeld = now;
   }
   window.addEventListener('pointerdown', onMouseButtons);
+  // 단추를 누르는 소리 (사용자: "버튼 누르는 소리 등 빠진 효과음도 일레븐 랩스로", 2026-12-11) — 누르는 순간 바로 난다.
+  // 그 단추가 따로 내던 딸깍 · 똑 소리는 audio.js 가 겹치지 않게 거른다. 화면의 E · 도구 단추는 그 행동의 소리를 낸다.
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!b || b.disabled || b.closest('#touch')) return;
+    if (G.audio && !G.audio.ctx) G.audio.init();                        // 첫 화면의 단추(새로 시작 · 조작법)도 소리가 나게 — 누르는 순간이 소리를 켤 수 있는 때다
+    snd('press');
+  }, true);
   window.addEventListener('pointermove', onMouseButtons);
   window.addEventListener('pointerup', onMouseButtons);
   window.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'c') e.preventDefault(); });   // 오른쪽 버튼은 이동에 쓴다
@@ -159,7 +168,7 @@
   const D = (UI.dialog = { open: false, lines: [], i: 0, shown: 0, text: '', choices: null, sel: 0, t: 0, done: null, pitch: 1 });
   D.start = function (o) {
     D.open = true; D.lines = o.lines.slice(); D.i = 0; D.choices = o.choices || null; D.done = o.onDone || null; D.pitch = o.pitch || 1; D.sel = 0; D.speaker = o.speaker || null;
-    $('dialog').hidden = false;
+    $('dialog').hidden = false; document.body.classList.add('talking');
     $('dlg-name').textContent = o.name || ''; $('dlg-name').style.display = o.name ? '' : 'none';
     $('dlg-name').style.background = o.color || '';
     $('dlg-hearts').style.display = o.hearts !== undefined ? '' : 'none';
@@ -183,12 +192,12 @@
     const last = D.i >= D.lines.length - 1;
     if (last && D.choices) {
       const box = $('dlg-choices');
-      D.choices.forEach((c, k) => { const b = el('button', 'btn' + (k === D.sel ? ' sel' : '')); b.textContent = c.label; b.onclick = () => D.choose(k); b.onmouseenter = () => { D.sel = k; D.mark(); }; box.appendChild(b); });
+      D.choices.forEach((c, k) => { const b = el('button', 'btn' + (k === D.sel ? ' sel' : '')); b.textContent = c.label; b.onclick = () => D.choose(k); b.onmouseenter = () => { if (D.sel !== k) { D.sel = k; D.mark(); snd('tick'); } }; box.appendChild(b); });
     } else $('dlg-next').style.visibility = 'visible';
   };
   D.mark = () => { [...$('dlg-choices').children].forEach((b, k) => b.classList.toggle('sel', k === D.sel)); };
   D.choose = function (k) { const c = D.choices[k]; snd('click'); D.close(true); if (c.fn) c.fn(); };
-  D.close = function (silent) { D.open = false; $('dialog').hidden = true; if (D.speaker) D.speaker.talking = 0; const f = D.done; D.done = null; if (!silent && f) f(); else if (silent && f && D._always) f(); };
+  D.close = function (silent) { D.open = false; $('dialog').hidden = true; document.body.classList.remove('talking'); if (D.speaker) D.speaker.talking = 0; const f = D.done; D.done = null; if (!silent && f) f(); else if (silent && f && D._always) f(); };
   D.key = function (code) {
     if (!D.open) return false;
     const typing = D.shown < D.text.length, last = D.i >= D.lines.length - 1;
@@ -352,6 +361,16 @@
     $('tA').addEventListener('touchstart', (e) => { e.preventDefault(); G.game.onKey('KeyE'); }, { passive: false });
     $('tB').addEventListener('touchstart', (e) => { e.preventDefault(); G.game.onKey('Space'); }, { passive: false });
     $('tA').onclick = () => G.game.onKey('KeyE');
+    // 대사가 나오는 동안에는 E 단추가 숨으므로 화면 아무 데나 톡 치면 다음 대사로 (고를 말이 떠 있을 때는 그 단추를 누른다)
+    let tap = null;
+    const cv = $('c');
+    cv.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; tap = UI.dialog.open && e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: performance.now() } : null; }, { passive: true });
+    cv.addEventListener('touchend', (e) => {
+      const t = e.changedTouches[0], q = tap; tap = null;
+      if (!q || !UI.dialog.open || UI.modal || $('dlg-choices').children.length) return;
+      if (Math.hypot(t.clientX - q.x, t.clientY - q.y) > 14 || performance.now() - q.at > 450) return;
+      e.preventDefault(); UI.dialog.key('KeyE');
+    }, { passive: false });
     $('tB').onclick = () => G.game.onKey('Space');
   }
 })();

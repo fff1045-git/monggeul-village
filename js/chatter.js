@@ -104,9 +104,12 @@
     evening: ['벌써 노을이 지네.', '하루가 금방 가네.'],
     night: ['별이 떴다… 예쁘다.', '밤공기가 시원해.'],
     home: ['집이 최고야.', '다녀왔습니다~'],
+    visit: ['실례합니다~', '와, 아늑하다!'],                              // 이웃집 · 텐트에 들어갈 때 (js/interior.js)
+    visitOut: ['또 놀러 올게!', '잘 놀다 갑니다~'],                       // 이웃집 · 텐트에서 나올 때
     out: ['다녀오겠습니다!', '바깥 공기 좋다!'],
     idle: ['뭐 하고 놀까?', '바람이 솔솔 분다.', '흥얼흥얼~ ♪', '오늘도 평화롭네.'],
     look: ['어때, 잘 어울려?', '새 모습, 마음에 들어!', '기분 전환 완료!'],
+    hot: ['앗 뜨거!', '앗, 뜨거워!'],                                   // 모닥불에 너무 다가갔을 때 (js/game.js)
     hi: (name) => ['안녕, ' + name + '!', name + ', 안녕!', '좋은 하루야, ' + name + '!'],
   };
   // 대화 선택지 → 주인공이 실제로 하는 말
@@ -291,6 +294,7 @@
     return CT.say(ME, text, o);
   }
   CT.me = (text, o) => meSay(text, Object.assign({ force: true, dlg: true }, o || {}));
+  CT.ouch = () => meSay(pick(ME_LINES.hot), { force: true, cd: 2.5, face: 'surprised' });   // 모닥불: "앗 뜨거!"
   // 말하기: 주인공이 말하고, 가까운 이웃이 알아듣고 대답한다
   CT.speak = function (text) {
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -398,7 +402,7 @@
     if (!v || v.done || picked.t > 5 || !D.open) pickNow(false);
   }
 
-  let started = false, prevIndoor = null, prevHour = null, prevFocus = null, wasLook = false, look0 = null, idleT = 0;
+  let started = false, prevIndoor = null, prevVisit = false, prevHour = null, prevFocus = null, wasLook = false, look0 = null, idleT = 0;
   const lookKey = () => (P.actor && P.actor.getLook ? JSON.stringify(P.actor.getLook()) : '');
   function meTick(dt) {
     if (CT.meCd > 0) CT.meCd -= dt;
@@ -412,8 +416,11 @@
       });
       return;
     }
-    if (GM.indoor !== prevIndoor) { const home = GM.indoor; GM.after(1.0, () => meSay(pick(home ? ME_LINES.home : ME_LINES.out), { force: true })); }
-    prevIndoor = GM.indoor;
+    if (GM.indoor !== prevIndoor) {
+      const home = GM.indoor, visit = !!GM.inside, was = prevVisit;          // 이웃집 · 텐트는 "실례합니다~" / "또 놀러 올게!"
+      GM.after(visit ? 0.4 : 1.0, () => meSay(pick(home ? (visit ? ME_LINES.visit : ME_LINES.home) : (was ? ME_LINES.visitOut : ME_LINES.out)), { force: true }));
+    }
+    prevIndoor = GM.indoor; prevVisit = !!GM.inside;
     const h = G.env.hour;
     if (prevHour < 18 && h >= 18) meSay(pick(ME_LINES.evening)); else if (prevHour < 21 && h >= 21) meSay(pick(ME_LINES.night));
     prevHour = h;

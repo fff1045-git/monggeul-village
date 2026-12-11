@@ -59,6 +59,11 @@ if (fs.existsSync(path.join(root, 'js/beach.js'))) {
   const EVT = new Function(cut(read('js/beach.js'), 'const EVT = {', 'const WHO', 'beach.js EVT') + '\nreturn EVT;')();
   for (const who of Object.keys(EVT)) walk(who, EVT[who]);
 }
+// 이웃집 · 텐트 안 (js/interior.js 의 IN_LINES: 집주인 → 장면 → 줄)
+if (fs.existsSync(path.join(root, 'js/interior.js'))) {
+  const IN = new Function(cut(read('js/interior.js'), 'const IN_LINES = {', 'const WHO', 'interior.js IN_LINES') + '\nreturn IN_LINES;')();
+  for (const who of Object.keys(IN)) walk(who, IN[who]);
+}
 // 환영 안내 (말하는 이가 없는 첫 대화) — 메뉴 안내문(씨앗 고르기 · 가구)은 여러 번 나오므로 목소리를 붙이지 않는다
 const wm = game.match(/if \(!cont\) \{[\s\S]*?UI\.dialog\.start\(\{ lines: (\[[^\]]*\]) \}\)/);
 if (wm) walk('guide', new Function('return ' + wm[1])());

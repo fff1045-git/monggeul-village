@@ -81,11 +81,14 @@ kbd { display: inline-block; min-width: 1.7em; padding: .08em .45em; border-radi
 @keyframes toastIn { from { transform: translateY(-20px) scale(.8); opacity: 0; } }
 
 /* 대화 */
-#dialog { position: fixed; left: 50%; bottom: calc(22px + var(--sab)); transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); padding: 26px 30px 24px; min-height: 132px; }
+#dialog { position: fixed; left: 50%; bottom: calc(22px + var(--sab)); transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); padding: 26px 30px 36px; min-height: 132px; }
 #dlg-name { position: absolute; left: 24px; top: -22px; padding: 4px 18px; border-radius: 14px; background: var(--terra); color: #fff; font-size: 21px; border: 3px solid var(--ink); transform: rotate(-2.5deg); text-shadow: 0 2px 0 rgba(120, 60, 40, .5); }
 #dlg-hearts { position: absolute; right: 22px; top: -17px; padding: 2px 12px; border-radius: 12px; background: var(--white); border: 3px solid var(--ink); font-size: 15px; letter-spacing: 1px; color: var(--terra); }
 #dlg-text { position: relative; font-size: 25px; line-height: 1.5; min-height: 2.9em; white-space: pre-wrap; word-break: keep-all; }
-#dlg-next { position: absolute; right: 22px; bottom: 10px; font-size: 20px; color: var(--terra); animation: bob 0.7s ease-in-out infinite alternate; }
+#dlg-next { position: absolute; right: 20px; bottom: 8px; display: flex; align-items: center; gap: 8px; font-size: 20px; color: var(--terra); }
+#dlg-next b { font-weight: 400; animation: bob 0.7s ease-in-out infinite alternate; }
+#dlg-next kbd { font-size: 14px; color: var(--ink); }
+body.touch #dlg-next .k-pc, body:not(.touch) #dlg-next .k-touch { display: none; }   /* 다음 대사: 피시는 스페이스바, 폰은 터치 */
 @keyframes bob { to { transform: translateY(5px); } }
 #dlg-choices { position: absolute; right: 14px; bottom: calc(100% + 12px); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 #dlg-choices .btn { font-size: 20px; min-width: 190px; background: var(--paper); color: var(--ink); text-shadow: none; }
@@ -156,6 +159,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: .08em .45em; border-radi
 #tA { right: calc(24px + var(--sar)); bottom: calc(150px + var(--sab)); }
 #tB { right: calc(112px + var(--sar)); bottom: calc(96px + var(--sab)); background: var(--terra) !important; }
 body.touch #hint { display: none; }
+body.talking #toolbar, body.talking #hint, body.talking #prompt, body.talking #touch { visibility: hidden; }   /* 대사가 나오는 동안에는 방향 · E · 도구 단추를 숨긴다 */
 body.touch #toolbar { bottom: calc(8px + var(--sab)); }
 @media (max-width: 720px) {
   .split { grid-template-columns: 1fr; }
@@ -169,7 +173,7 @@ body.touch #toolbar { bottom: calc(8px + var(--sab)); }
   #toasts { top: calc(118px + var(--sat)); width: 92vw; } .toast { font-size: 16px; }
   #logo { font-size: clamp(54px, 17vw, 96px); }
 }
-@media (prefers-reduced-motion: reduce) { #logo span, #dlg-next { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #logo span, #dlg-next b { animation: none; } }
 </style>
 </head>
 <body>
@@ -193,7 +197,7 @@ body.touch #toolbar { bottom: calc(8px + var(--sab)); }
 
 <div id="dialog" class="card" hidden>
   <div id="dlg-name"></div><div id="dlg-hearts"></div>
-  <div id="dlg-text"></div><div id="dlg-next">▼</div>
+  <div id="dlg-text"></div><div id="dlg-next"><kbd class="k-pc">스페이스바</kbd><kbd class="k-touch">터치</kbd><b>▼</b></div>
   <div id="dlg-choices"></div>
 </div>
 
@@ -263,8 +267,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 window.THREE = THREE;
 window.ADDONS = { RoundedBoxGeometry, BufferGeometryUtils, EffectComposer, RenderPass, ShaderPass, OutputPass, GLTFLoader };
 
-const FILES = ['core', 'world', 'props', 'items', 'farm', 'player_kit', 'characters', 'audio', 'ui', 'game', 'life', 'voice', 'chatter', 'lookstage', 'guide', 'marker', 'beach', 'main'];
-const OPTIONAL = { player_kit: 1, voice: 1, chatter: 1, lookstage: 1, guide: 1, marker: 1, beach: 1 };   // 없으면 기본 주인공 모델 · 목소리 없음 · 대사 없음 · 예전 꾸미기 창으로 돌아간다
+const FILES = ['core', 'world', 'props', 'items', 'farm', 'player_kit', 'characters', 'audio', 'ui', 'game', 'life', 'voice', 'chatter', 'lookstage', 'guide', 'marker', 'beach', 'interior', 'main'];
+const OPTIONAL = { player_kit: 1, voice: 1, chatter: 1, lookstage: 1, guide: 1, marker: 1, beach: 1, interior: 1 };   // 없으면 기본 주인공 모델 · 목소리 없음 · 대사 없음 · 예전 꾸미기 창으로 돌아간다
 const V = Date.now();
 const load = (src) => new Promise((res) => { const s = document.createElement('script'); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); });
 const fail = (err) => {

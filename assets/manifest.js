@@ -42,7 +42,17 @@ window.G_MANIFEST = {
     "veg_plot_stone_full",
     "house",
     "evt_bard",
-    "evt_boat"
+    "evt_boat",
+    "in_ruru_room",
+    "in_bori_tent",
+    "in_plantstand",
+    "in_teatable",
+    "in_armchair",
+    "in_sleepbag",
+    "in_crate",
+    "in_lantern",
+    "in_backpack",
+    "in_stove"
   ],
   "crops": {
     "carrot": "veg_carrot",
@@ -215,5 +225,15 @@ window.G_MANIFEST = {
     ]
   },
   "bard": "evt_bard",
-  "boat": "evt_boat"
+  "boat": "evt_boat",
+  "in_ruru_room": "in_ruru_room",
+  "in_bori_tent": "in_bori_tent",
+  "in_plantstand": "in_plantstand",
+  "in_teatable": "in_teatable",
+  "in_armchair": "in_armchair",
+  "in_sleepbag": "in_sleepbag",
+  "in_crate": "in_crate",
+  "in_lantern": "in_lantern",
+  "in_backpack": "in_backpack",
+  "in_stove": "in_stove"
 };

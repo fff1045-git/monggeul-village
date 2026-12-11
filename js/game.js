@@ -61,7 +61,7 @@
   GM.itemAction = function (id) {
     const d = IT.defs[id];
     for (const s of GM.systems) if (s.itemAction) { const a = s.itemAction(id, d); if (a) return a; }
-    if (d.cat === 'furn') return GM.indoor ? { label: '방에 놓기', fn: () => GM.placeFurniture(id) } : { label: '방에 놓기', disabled: true, why: '가구는 집 안에서 놓을 수 있어요.' };
+    if (d.cat === 'furn') return GM.indoor && !GM.inside ? { label: '방에 놓기', fn: () => GM.placeFurniture(id) } : { label: '방에 놓기', disabled: true, why: '가구는 집 안에서 놓을 수 있어요.' };
     if (id === 'seed') return GM.indoor ? { label: '심기', disabled: true, why: '꽃씨는 바깥 풀밭에 심어요.' } : { label: '앞에 심기', fn: () => GM.plantFlower() };
     return null;
   };
@@ -74,7 +74,7 @@
     P.actor.setHold(i > 0);
     UI.setTool(i); snd('tick');
   };
-  GM.toggleSound = function () { G.audio.init(); const m = !G.audio.muted; G.audio.setMuted(m); UI.setSound(!m); GM.flags.muted = m; GM.save(); };
+  GM.toggleSound = function () { G.audio.init(); const m = !G.audio.muted; G.audio.setMuted(m); UI.setSound(!m); if (!m) snd('press'); GM.flags.muted = m; GM.save(); };
 
   /* ------------------------------------------------------------ 바닥에 놓인 것 (떨어진 열매·주울 것) */
   GM.spawnDrop = function (id, x, z, o) {
@@ -371,6 +371,7 @@
 
   /* ------------------------------------------------------------ 집 안 */
   const ROOM = (GM.room = { items: [], colliders: [], scene: null, info: null });
+  GM.inside = null;      // 이웃집 · 텐트 안에 있을 때 그 집 (js/interior.js): 땅 높이 · 부딪힘 · 대상 · 저장 위치 · 빛을 맡는다
   async function buildRoom() {
     const info = (ROOM.info = await IT.room());
     const rs = (ROOM.scene = new THREE.Scene());
@@ -384,8 +385,8 @@
     rs.add(info.group);
   }
   function roomGroundY(x, z) { const S = ROOM.info.half; return x > -S + 0.34 && x < S - 0.25 && z > -S + 0.34 && z < S - 0.25 ? 0.03 : NaN; }
-  GM.groundY = (x, z) => (GM.indoor ? roomGroundY(x, z) : W.groundY(x, z));
-  GM.colliders = () => (GM.indoor ? ROOM.colliders : W.colliders);
+  GM.groundY = (x, z) => (GM.indoor ? (GM.inside ? GM.inside.groundY(x, z) : roomGroundY(x, z)) : W.groundY(x, z));
+  GM.colliders = () => (GM.indoor ? (GM.inside ? GM.inside.colliders : ROOM.colliders) : W.colliders);
   function addRoomItem(id, x, z, rot) {
     const obj = IT.model[id]();
     const g = new THREE.Group(); g.add(obj);
@@ -411,7 +412,7 @@
     return true;
   }
   GM.placeFurniture = function (id) {
-    if (!GM.indoor) return;
+    if (!GM.indoor || GM.inside) return;
     const S = ROOM.info.half, sz = IT.furnSize[id];
     const rot0 = Math.round((P.yaw + Math.PI) / (Math.PI / 2)) * (Math.PI / 2);
     const want = GM.front(Math.max(sz[0], sz[1]) / 2 + 0.7);
@@ -454,6 +455,7 @@
     await new Promise((r) => setTimeout(r, 700));
     await UI.fade(false);
     GM.state = 'play';
+    snd('morning');
     UI.toast(G.env.day + '일째 아침이 밝았어요!');
     GM.save();
   };
@@ -488,6 +490,7 @@
 
   /* ------------------------------------------------------------ 상호작용 대상 모으기 */
   function collectTargets(out) {
+    if (GM.indoor && GM.inside) { GM.inside.targets(out); return; }   // 이웃집 · 텐트 안 (js/interior.js)
     if (GM.indoor) {
       const d = ROOM.info.door;
       out.push({ x: d.x, z: d.z, r: 0.5, h: 1.6, label: '밖으로 나가기', act: () => GM.leaveHome() });
@@ -652,6 +655,26 @@
 
   /* ------------------------------------------------------------ 주인공 이동 */
   const _q = { x: 0, z: 0 };
+  // 모닥불에 너무 가까이 가면 "앗 뜨거!" 하고 불 쪽을 본 채 뒤로 폴짝 물러난다 (사용자 요청 2026-12-11)
+  const HOT_R = 1.25;                                    // 불 가운데에서 이만큼 안으로 들어오면 (불을 막는 원은 0.62)
+  const HOT_V = 5.2, HOT_T = 0.45;                       // 물러나는 처음 빠르기(m/s) · 시간(초) — 약 1 m 물러난다
+  let hotCd = 0, hotT = 0, hotX = 0, hotZ = 0;
+  function hotPush(dt) {
+    hotCd -= dt;
+    if (hotT > 0) { hotT -= dt; const sp = HOT_V * Math.max(0, hotT / HOT_T); return [hotX * sp, hotZ * sp]; }   // 점점 느려지며 물러난다
+    if (GM.indoor || GM.state !== 'play' || hotCd > 0 || UI.dialog.open || UI.modal || GM.fishing || !W.L.camp) return null;
+    const fx = W.L.camp.x + 1.3, fz = W.L.camp.z + 0.8, dx = P.x - fx, dz = P.z - fz, d = Math.hypot(dx, dz);
+    if (d > HOT_R || d < 1e-3) return null;
+    if (P.speed > 0.3 && P.vx * dx + P.vz * dz > 0) return null;              // 불에서 멀어지는 중이면 그대로 둔다
+    hotCd = 2.5; hotT = HOT_T; hotX = dx / d; hotZ = dz / d;
+    P.lock = Math.max(P.lock, HOT_T + 0.2);
+    if (nav.on) { nav.on = false; nav.tree = null; }
+    P.yawTarget = Math.atan2(-hotX, -hotZ);                                    // 불 쪽을 바라본 채로
+    G.fx.burst('spark', fx, W.heightAt(fx, fz) + 0.6, fz, 7, { color: 0xffb060 });
+    snd('whoosh');
+    if (G.chatter && G.chatter.ouch) G.chatter.ouch();
+    return [hotX * HOT_V, hotZ * HOT_V];
+  }
   function updatePlayer(dt) {
     const k = G.input.keys, j = G.input.joy;
     const free = GM.state === 'play' && P.lock <= 0 && !UI.dialog.open && !UI.modal && !GM.fishing;
@@ -678,6 +701,8 @@
         if (nav.on) { const sp = maxS * Math.min(1, 0.35 + d * 0.9); tvx = (dx / d) * sp; tvz = (dz / d) * sp; steer = 1; }
       }
     }
+    const hp = hotPush(dt);
+    if (hp) { tvx = hp[0]; tvz = hp[1]; steer = 0; }
     P.vx = damp(P.vx, tvx, 13, dt); P.vz = damp(P.vz, tvz, 13, dt);
     P.speed = Math.hypot(P.vx, P.vz);
     if (P.speed > 0.03) {
@@ -794,7 +819,7 @@
     if (GM.state === 'title' || GM.state === 'boot') return;
     const d = {
       v: 1, t: Date.now(), coins: GM.coins, inv: GM.inv, book: GM.book, tool: GM.tool, flags: GM.flags, hour: G.env.hour, day: G.env.day,
-      pos: GM.indoor ? null : [P.x, P.z, P.yaw], look: P.actor.getLook ? P.actor.getLook() : null,
+      pos: GM.inside ? GM.inside.outPos() : GM.indoor ? null : [P.x, P.z, P.yaw], look: P.actor.getLook ? P.actor.getLook() : null,
       flowers: GM.flowers.map((f) => [+f.x.toFixed(2), +f.z.toFixed(2), f.sp, f.ci, f.stage]),
       room: ROOM.items.map((it) => [it.id, +it.x.toFixed(2), +it.z.toFixed(2), it.rot]),
       sys: {},
@@ -876,10 +901,10 @@
     if (starting || GM.state !== 'title') return;      // 시작 단추가 두 번 눌려도 한 번만
     starting = true;
     G.audio.init();
-    snd('click');
+    snd('start');                                    // 게임을 시작하는 짧은 소리 (ElevenLabs)
     await UI.fade(true);
     UI.hideTitle();
-    if (!cont && GM.saved) { try { localStorage.removeItem(SAVE_KEY); sessionStorage.setItem(NEW_FLAG, '1'); } catch (e) { /* 무시 */ } location.reload(); return; }
+    if (!cont && GM.saved) { try { localStorage.removeItem(SAVE_KEY); sessionStorage.setItem(NEW_FLAG, '1'); } catch (e) { /* 무시 */ } await new Promise((r) => setTimeout(r, 900)); location.reload(); return; }   // 시작 소리가 끝까지 들리게 조금 기다렸다가
     if (cont && GM._startPos) { P.x = GM._startPos[0]; P.z = GM._startPos[1]; P.yaw = GM._startPos[2]; }
     P.y = W.heightAt(P.x, P.z);
     GM.state = 'play';
@@ -923,7 +948,8 @@
       UI.hint(target ? target.label : null, sp || (GM.tool === 1 ? '잠자리채 휘두르기' : GM.tool === 2 ? '낚싯대 던지기' : GM.tool === 3 ? '물 주기' : null));
     }
     // 실내 조명은 바깥 시간에 맞춘다
-    if (GM.indoor) { const n = G.env.night; ROOM.hemi.intensity = lerp(1.95, 1.1, n); ROOM.sun.intensity = lerp(1.35, 0.45, n); ROOM.sun.color.setHex(0xffe8c8).lerp(_nc, n); ROOM.scene.background.setHex(0x9db9cc).lerp(_nb, n); ROOM.scene.fog.color.copy(ROOM.scene.background); }
+    if (GM.inside && GM.inside.light) GM.inside.light(G.env.night);
+    else if (GM.indoor) { const n = G.env.night; ROOM.hemi.intensity = lerp(1.95, 1.1, n); ROOM.sun.intensity = lerp(1.35, 0.45, n); ROOM.sun.color.setHex(0xffe8c8).lerp(_nc, n); ROOM.scene.background.setHex(0x9db9cc).lerp(_nb, n); ROOM.scene.fog.color.copy(ROOM.scene.background); }
     // 환경음
     const e = G.audio.env;
     e.night = G.env.night; e.indoor = GM.indoor ? 1 : 0;

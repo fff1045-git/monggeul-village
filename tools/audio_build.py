@@ -39,6 +39,9 @@ ONE = {
     'plant': (None, -18, 'mp3', False, -20), 'pull': (None, -18, 'mp3', False, -26), 'door': (None, -18, 'mp3', False, -38),
     'sleep': (None, -18, 'mp3', False, -38), 'rustle': (None, -18, 'mp3', False, -26), 'splash': (None, -18, 'mp3', False, -20),
     'water': (None, -18, 'mp3', False, -26),
+    # 2026-12-11 (사용자: "버튼 누르는 소리 등 빠진 효과음도 일레븐 랩스로"): 단추 누름 · 게임 시작 · 아침 · 노래 끝 박수
+    'press': (0.16, -18, 'wav', True, -26), 'start': (None, -18, 'mp3', False, -26), 'morning': (None, -18, 'mp3', False, -26),
+    'clap': (None, -19, 'mp3', False, -30),
 }
 STEPS = ['grass', 'dirt', 'stone', 'sand', 'wood']
 # 환경음: 이름 → (목표 RMS dB, 봉우리 상한 dB)

@@ -730,7 +730,8 @@ def gamecheck(a):
     tries = int(a[a.index('--tries') + 1]) if '--tries' in a else 3
     fix = '--fix' in a
     rank = {'ok': 2, 'part': 1, 'bad': 0}
-    todo = [(w, c, t) for w, c, t in jobs(only) if os.path.exists(paths(w, t)[1]) and read_meta(paths(w, t)[2])]
+    since = float(a[a.index('--since') + 1]) if '--since' in a else 0     # --since <유닉스 시각>: 그 뒤에 녹음한 줄만 (새 대사만 검사 · 다시 녹음)
+    todo = [(w, c, t) for w, c, t in jobs(only) if os.path.exists(paths(w, t)[1]) and read_meta(paths(w, t)[2]) and os.path.getmtime(paths(w, t)[1]) >= since]
 
     def one(j):
         w, c, t = j
