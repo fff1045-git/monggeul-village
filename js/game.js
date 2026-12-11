@@ -382,8 +382,20 @@
     sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5; sun.shadow.blurSamples = 12;
     const sc = sun.shadow.camera; sc.left = -8; sc.right = 8; sc.top = 8; sc.bottom = -8; sc.near = 1; sc.far = 40;
     sun.position.set(6.5, 11, 8.5); rs.add(sun); rs.add(sun.target);
+    ROOM.lamp = new THREE.PointLight(0xffdcb0, 0, 16, 1.2); ROOM.lamp.position.set(0.4, 3.4, 0.4); rs.add(ROOM.lamp);   // 밤에 켜지는 천장 등
     rs.add(info.group);
   }
+  // 실내 빛: 낮에는 창으로 드는 햇빛, 밤에는 바깥 달빛 대신 따뜻한 등불 (사용자: "여기 너무 어두워", 2026-12-11 — 밤 실내가 달빛처럼 어둡고 푸르렀다)
+  //   o: { hemi, sun, lamp, hemiI: [낮, 밤], sunI: [낮, 밤], lampI, sky, gnd, sunC } · js/interior.js 의 이웃집 · 텐트도 같이 쓴다
+  const _lampSun = new THREE.Color(0xffe2bc), _lampSky = new THREE.Color(0xfff2e2), _lampGnd = new THREE.Color(0xd8bca0);   // 너무 노라면 벽 색(민트 등)이 크림색으로 보인다
+  const _rimIn = new THREE.Color(0xffe4c4).multiplyScalar(0.6), _veilIn = new THREE.Color(0x261e32);
+  GM.indoorLight = function (o, n) {
+    o.hemi.intensity = lerp(o.hemiI[0], o.hemiI[1], n);
+    o.hemi.color.setHex(o.sky).lerp(_lampSky, n); o.hemi.groundColor.setHex(o.gnd).lerp(_lampGnd, n);
+    o.sun.intensity = lerp(o.sunI[0], o.sunI[1], n); o.sun.color.setHex(o.sunC).lerp(_lampSun, n);
+    if (o.lamp) o.lamp.intensity = (o.lampI || 6) * n;
+    G.U.uRimColor.value.lerp(_rimIn, n); G.U.uVeil.value.lerp(_veilIn, n);     // 바깥 밤의 푸른 테두리 빛 · 그늘 색이 실내에 들지 않게 (G.env.apply 가 매 프레임 바깥 값으로 되돌린다)
+  };
   function roomGroundY(x, z) { const S = ROOM.info.half; return x > -S + 0.34 && x < S - 0.25 && z > -S + 0.34 && z < S - 0.25 ? 0.03 : NaN; }
   GM.groundY = (x, z) => (GM.indoor ? (GM.inside ? GM.inside.groundY(x, z) : roomGroundY(x, z)) : W.groundY(x, z));
   GM.colliders = () => (GM.indoor ? (GM.inside ? GM.inside.colliders : ROOM.colliders) : W.colliders);
@@ -949,7 +961,12 @@
     }
     // 실내 조명은 바깥 시간에 맞춘다
     if (GM.inside && GM.inside.light) GM.inside.light(G.env.night);
-    else if (GM.indoor) { const n = G.env.night; ROOM.hemi.intensity = lerp(1.95, 1.1, n); ROOM.sun.intensity = lerp(1.35, 0.45, n); ROOM.sun.color.setHex(0xffe8c8).lerp(_nc, n); ROOM.scene.background.setHex(0x9db9cc).lerp(_nb, n); ROOM.scene.fog.color.copy(ROOM.scene.background); }
+    else if (GM.indoor) {
+      const n = G.env.night;
+      ROOM.L = ROOM.L || { hemi: ROOM.hemi, sun: ROOM.sun, lamp: ROOM.lamp, hemiI: [1.95, 1.65], sunI: [1.35, 1.0], lampI: 6, sky: 0xfffaf4, gnd: 0xdcc8b4, sunC: 0xffe8c8 };
+      GM.indoorLight(ROOM.L, n);
+      ROOM.scene.background.setHex(0x9db9cc).lerp(_nb, n); ROOM.scene.fog.color.copy(ROOM.scene.background);
+    }
     // 환경음
     const e = G.audio.env;
     e.night = G.env.night; e.indoor = GM.indoor ? 1 : 0;
@@ -963,6 +980,6 @@
     saveT += dt;
     if (saveT > 25 && GM.state === 'play') { saveT = 0; GM.save(); }
   };
-  const _nc = new THREE.Color(0x8fa0ff), _nb = new THREE.Color(0x1c2448);
+  const _nb = new THREE.Color(0x1c2448);
   GM.buildHelpers = { snapCamera };
 })();

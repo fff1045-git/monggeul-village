@@ -36,10 +36,18 @@
       chat: ['내일은 폭포 쪽으로 탐험 가 볼 거야.', '모닥불 너무 가까이 가지 마! 뜨겁다고.', '해랑이 들려준 바다 건너 이야기, 정말 신기했어.'],
       bye: ['조심히 가! 또 소식 생기면 달려갈게!'],
     },
+    moka: {                                              // 풍차 = 모카네 집 (사용자: "풍차 안도 들어가게 해", 2026-12-11)
+      hello: ['어서 와! 우리 풍차에 온 걸 환영해.', '오, 손님이네! 밀가루 냄새 좋지?'],
+      greet: ['갓 구운 빵 냄새 맡았어? 하나 먹어 볼래?', '바람 좋은 날엔 맷돌이 쉬지 않고 돌아.'],
+      tour: ['이 맷돌로 밀을 곱게 갈아. 바람이 대신 돌려 주지.', '자루마다 밀가루가 가득해. 좌판 빵도 여기서 구워.', '버섯 바구니는 내 보물이야. 숲에서 하나하나 땄어.'],
+      chat: ['풍차 날개 소리를 들으면 마음이 편해져.', '해랑이 노래할 때 맷돌 박자가 딱 맞더라!', '밤에 굽는 빵이 제일 맛있어. 다들 잘 때 몰래 한 입!'],
+      bye: ['또 와! 다음엔 버섯 빵 구워 놓을게.'],
+    },
   };
   const WHO = {
     ruru: { name: '루루', color: '#e488ae', pitch: 1.55 },
     bori: { name: '보리', color: '#dd8a3c', pitch: 1.28 },
+    moka: { name: '모카', color: '#b9785a', pitch: 0.82 },
   };
 
   /* ------------------------------------------------------------ Meshy 모델 (있으면) */
@@ -240,8 +248,22 @@
     return g;
   }
 
+  /* ------------------------------------------------------------ 풍차 껍데기 (모카네 풍차 임시) */
+  function millShell(R) {
+    const g = new THREE.Group(), mb = G.MB();
+    mb.add('std', G.P.cyl(R + 0.1, R + 0.16, 0.3, 16), C.WOOD, { p: [0, -0.15, 0] });             // 나무 바닥
+    mb.add('std', G.P.cylB(0.16, 0.18, 3.2, 10), C.WOOD_D, { p: [0, 0, 0] });                      // 가운데 굴대
+    g.add(mb.group());
+    // 벽: 원통의 뒤쪽 절반(−x −z 쪽, 각도 135°~315°)만 — 안쪽에서 보므로 양면
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 3.0, 24, 1, true, Math.PI * 0.75, Math.PI).translate(0, 1.5, 0),
+      G.makeMat({ color: new THREE.Color(C.STONE_L).getHex(), side: THREE.DoubleSide, vertexColors: false }));
+    wall.receiveShadow = true; g.add(wall);
+    return g;
+  }
+
   /* ------------------------------------------------------------ 집 정의 */
   const tentObj = () => ({ x: W.L.camp.x - 1.4, z: W.L.camp.z - 1.6, yaw: 0.5 });        // js/props.js 의 텐트 자리 · 방향 (입구는 앞 +z)
+  const millObj = () => ({ x: W.L.mill.x, z: W.L.mill.z, yaw: -0.35 });                  // js/props.js 의 풍차 자리 · 방향 (문은 앞 +z, 벽 반지름 약 1.5)
   const HOMES = {
     // 루루네 방 (Meshy): 폭 5.6 m 로 맞추면 문 벽(−x) · 창 벽(−z)의 안쪽 면이 약 −2.3, 문 가운데 z ≈ 1.0 (폭 1.8 m), 둥근 창 가운데 x ≈ 0,
     // 벽 높이 3.4 m — 내 방(js/items.js, 폭 7.5 m)과 문 크기가 비슷해지는 폭이다. (Blender 로 잰 값, 2026-12-11)
@@ -267,7 +289,7 @@
     // 폭 5.5 m 에서 바닥 반지름 약 2.7 m, 가운데 기둥 반지름 약 0.15 m.
     bori: {
       id: 'bori', owner: 'bori', enter: '보리네 텐트에 들어가기',
-      shellKey: 'in_bori_tent', shellYaw: Math.PI / 4, width: 5.5, under: { disc: true, color: '#c98a50' },
+      shellKey: 'in_bori_tent', shellYaw: Math.PI / 4, width: 5.5, under: { disc: true, color: '#c98a50' }, ceil: [0.6, 2.4, 0.5],
       shell: () => tentShell(2.6, 3.0),
       groundY: (x, z) => (x * x + z * z < 2.3 * 2.3 ? 0.03 : NaN),
       out: () => { const t = tentObj(), q = PR.local(t, 0, 2.2); return { x: q.x, z: q.z, yaw: t.yaw }; },
@@ -282,7 +304,27 @@
         { key: 'in_stove', size: 0.45, x: 1.45, z: -0.39, rot: -1.31, r: 0.26 },
       ],
       extraCols: [{ t: 0, x: 0, z: 0, r: 0.18 }],                                          // 가운데 기둥
-      rug: [0.1, 0.05, 1.5, 1.5, '#e8c49a', '#d98268'],
+      rug: [0.2, 0.3, 1.15, 1.0, '#efe0c4', '#b8cfa2'],                                    // 텐트 줄무늬(크림 · 연초록)에 맞춘 작은 깔개
+    },
+    // 모카네 풍차 (Meshy): 벽이 뒤쪽(각도 140°~350°)을 덮고 열린 쪽이 +z 에서 20° 비껴 있어 0.35 돌린다 → 벽 120°~330°, 문은 −x (z ≈ 0.25),
+    // 둥근 창은 뒤(−z 쪽), 가운데 굴대 위 톱니바퀴. 폭 5.6 m 에서 바닥 반지름 약 2.75 m, 벽 안쪽 반지름 약 2.2 m. (Blender 로 잰 값, 2026-12-11)
+    moka: {
+      id: 'moka', owner: 'moka', enter: '모카네 풍차에 들어가기',
+      shellKey: 'in_moka_mill', shellYaw: 0.35, width: 5.6, under: { disc: true, color: '#c98a50' }, ceil: [0.6, 2.6, 0.6],
+      shell: () => millShell(2.4),
+      groundY: (x, z) => (x * x + z * z < 2.1 * 2.1 ? 0.03 : NaN),
+      out: () => { const m = millObj(), q = PR.local(m, 0, 2.35); return { x: q.x, z: q.z, yaw: m.yaw }; },
+      door: { x: -2.0, z: 0.25 }, spawn: { x: -1.6, z: 0.25, yaw: Math.PI / 2 },
+      ownerAt: { x: 0.65, z: 0.55, yaw: -1.69 },
+      bgDay: 0xeadcc4, bgNight: 0x221c38,
+      items: [                                                                                     // 벽을 따라, 가운데(굴대)를 바라보게
+        { key: 'in_millstone', size: 1.1, x: -0.70, z: -1.21, rot: 0.52, r: 0.52 },
+        { key: 'in_flour', size: 0.7, x: 0.44, z: -1.64, rot: -0.26, r: 0.36 },
+        { key: 'in_breadtable', size: 1.1, x: 1.03, z: -0.87, rot: -0.87, hw: 0.5, hd: 0.38 },
+        { key: 'in_mushbasket', size: 0.6, x: -1.64, z: -0.60, rot: 1.22, r: 0.3 },
+      ],
+      extraCols: [{ t: 0, x: 0, z: 0, r: 0.22 }],                                          // 가운데 굴대
+      rug: [0.35, 0.45, 1.1, 0.95, '#f3e6cc', '#e8c890'],                                  // 밀가루 · 밀 색 깔개
     },
   };
 
@@ -296,14 +338,17 @@
     sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5; sun.shadow.blurSamples = 12;
     const scm = sun.shadow.camera; scm.left = -7; scm.right = 7; scm.top = 7; scm.bottom = -7; scm.near = 1; scm.far = 40;
     sun.position.set(6.5, 11, 8.5); sc.add(sun); sc.add(sun.target);
-    const shell = (await glbShell(h.shellKey, h.width, h.shellYaw, h.under)) || h.shell();
+    const ceil = new THREE.PointLight(0xffdcb0, 0, 14, 1.2);                 // 밤에 켜지는 천장 등 (js/game.js 의 GM.indoorLight)
+    ceil.position.set(...(h.ceil || [0.3, 3.0, 0.3])); sc.add(ceil);
+    const LT = { hemi, sun, lamp: ceil, hemiI: [1.85, 1.6], sunI: [1.25, 0.95], lampI: 6, sky: 0xfffaf4, gnd: 0xdcc8b4, sunC: 0xffeed8 };
+    const shell =(await glbShell(h.shellKey, h.width, h.shellYaw, h.under)) || h.shell();
     sc.add(shell);
     if (h.rug) { const r = rug(h.rug[2], h.rug[3], h.rug[4], h.rug[5]); r.position.set(h.rug[0], 0.02, h.rug[1]); sc.add(r); }
     const cols = (h.extraCols || []).slice();
     for (const it of h.items) {
       let obj, sz = null;
       if (it.furn) { obj = IT.model[it.key](); sz = IT.furnSize[it.key]; }
-      else obj = (await glbFit(it.key, it.size, it.alongZ)) || STAND[it.key]();
+      else obj = (await glbFit(it.key, it.size, it.alongZ)) || (STAND[it.key] ? STAND[it.key]() : new THREE.Group());   // 임시 모델이 없는 소품(풍차)은 비워 둔다
       obj.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
       const g = new THREE.Group(); g.add(obj);
       g.position.set(it.x, 0.03 + (it.y || 0), it.z); g.rotation.y = it.rot || 0;
@@ -336,7 +381,7 @@
       vkey: () => h.owner, actor: () => a,
       pos: (o) => o.set(a.group.position.x, 0.03 + (a.height || 1.3) + 0.36, a.group.position.z),
     };
-    const nightC = new THREE.Color(0x8fa0ff), dayBg = new THREE.Color(h.bgDay), nightBg = new THREE.Color(h.bgNight);
+    const dayBg = new THREE.Color(h.bgDay), nightBg = new THREE.Color(h.bgNight);
     h.scene = sc;
     h.inside = {
       id: h.id, home: h, colliders: cols, groundY: h.groundY,
@@ -347,8 +392,7 @@
         out.push({ x: p.x, z: p.z, r: 0.45, h: 1.8, label: WHO[h.owner].name + '에게 말 걸기', act: () => talk(h), pri: -0.2 });
       },
       light(n) {
-        hemi.intensity = lerp(1.85, 1.05, n); sun.intensity = lerp(1.25, 0.38, n);
-        sun.color.setHex(0xffeed8).lerp(nightC, n * 0.8);
+        GM.indoorLight(LT, n);                             // 밤에는 달빛 대신 따뜻한 등불 (사용자: "여기 너무 어두워")
         sc.background.copy(dayBg).lerp(nightBg, n); sc.fog.color.copy(sc.background);
         if (h.lamp) h.lamp.intensity = lerp(3, 9, n) * (0.9 + 0.1 * Math.sin(G.U.uTime.value * 9) * Math.sin(G.U.uTime.value * 5.3));
         if (h.glow) h.glow.material.opacity = lerp(0.4, 0.95, n);

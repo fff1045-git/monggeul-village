@@ -52,7 +52,12 @@ window.G_MANIFEST = {
     "in_crate",
     "in_lantern",
     "in_backpack",
-    "in_stove"
+    "in_stove",
+    "in_moka_mill",
+    "in_millstone",
+    "in_flour",
+    "in_breadtable",
+    "in_mushbasket"
   ],
   "crops": {
     "carrot": "veg_carrot",
@@ -235,5 +240,10 @@ window.G_MANIFEST = {
   "in_crate": "in_crate",
   "in_lantern": "in_lantern",
   "in_backpack": "in_backpack",
-  "in_stove": "in_stove"
+  "in_stove": "in_stove",
+  "in_moka_mill": "in_moka_mill",
+  "in_millstone": "in_millstone",
+  "in_flour": "in_flour",
+  "in_breadtable": "in_breadtable",
+  "in_mushbasket": "in_mushbasket"
 };
