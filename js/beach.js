@@ -31,7 +31,10 @@
       after: ['고마워! 이 노래는 이제 이 마을의 노래야. 몽글마을에 온 걸 환영해!', '나는 오늘 하루 이 바닷가에 머물 거야. 노래가 또 듣고 싶으면 언제든 놀러 와.'],
       greet: ['어서 와! 바닷바람이 참 좋지?', '또 왔구나. 오늘은 무슨 이야기를 들려줄까?'],
       chat: ['바다 건너 마을에는 하늘을 헤엄치는 고래 이야기가 있어. 언젠가 노래로 만들 거야.', '내 배는 낡았지만 튼튼해. 밤에는 별을 보고 길을 찾지.', '이 마을은 바람이 순하고 사람들이 다정하네. 노래가 저절로 나와.'],
-      again: ['좋아, 한 곡 더! 잘 들어 봐.'],
+      pick: ['어떤 노래가 좋아? 골라 봐!'],
+      song1: ['좋아, 바다를 건너오며 흥얼거리던 노래야.'],
+      song2: ['신나는 걸로 간다! 빠르게 따라와!'],
+      song3: ['다 같이 좌로 우로! 춤추는 노래야!'],
       bye: ['또 놀러 와, 새 친구!'],
     },
   };
@@ -41,6 +44,12 @@
     ruru: { name: '루루', color: '#e488ae', pitch: 1.55 }, pong: { name: '퐁이', color: '#5a98cc', pitch: 1.04 },
   };
   const GIFT = 500;
+  // 해랑의 노래 세 곡 (ElevenLabs Music, 가사는 tools/audio_spec.json) — dance: 해랑의 몸짓, bpm: 박자, every: 음표가 나오는 간격(초)
+  const SONGS = [
+    { file: 'bgm_bard.mp3', title: '바다 건너 왔어요', dance: 'sway', bpm: 92, len: 44, every: 0.42 },
+    { file: 'bgm_bard2.mp3', title: '바람 타고 랩', dance: 'bob', bpm: 128, len: 39, every: 0.24 },
+    { file: 'bgm_bard3.mp3', title: '몽글몽글 댄스', dance: 'dance', bpm: 124, len: 44, every: 0.28 },
+  ];
 
   /* ------------------------------------------------------------ 자리 (남쪽 부두 앞 모래밭) */
   const BARD = { x: -6.0, z: 22.9, yaw: Math.PI };            // 부두 들머리, 마을(북쪽)을 본다
@@ -117,13 +126,28 @@
       setMotion(m) { if (rig) rig.setMotion(m); },
       update(dt) {
         this.t += dt;
-        if (rig) { rig.talking = this.talking; rig.update(dt); return; }
+        if (rig) { rig.talking = this.talking; rig.update(dt); }
         this.cheerT = Math.max(0, this.cheerT - dt * 1.1);
-        const t = this.t, talk = this.talking ? 1 : 0, pl = this.playing;
-        model.position.y = base + 0.012 * Math.sin(t * 2.1) + talk * 0.022 * Math.abs(Math.sin(t * 13)) + this.cheerT * 0.16 * Math.abs(Math.sin(t * 8.5));
-        model.rotation.z = pl * 0.06 * Math.sin(t * 3.35) + talk * 0.02 * Math.sin(t * 7);
-        model.rotation.x = pl * 0.035 * Math.sin(t * 6.7);
-        model.rotation.y = pl * 0.05 * Math.sin(t * 1.6);
+        this.pw = G.damp(this.pw || 0, this.playing ? 1 : 0, 4, dt);            // 노래 몸짓 세기 (부드럽게 들어가고 나온다)
+        const inner = rig ? rig.group : model, b0 = rig ? 0 : base;
+        const t = this.t, talk = this.talking ? 1 : 0, w = this.pw;
+        // 박자: 노래가 흐르는 시각(songT)에 맞춘다
+        const beat = 60 / (this.bpm || 96), u = (this.songT || 0) / beat, PI = Math.PI;
+        let x = 0, y = 0, rz = 0, rx = 0, ry = 0;
+        if (this.dance === 'dance') {                       // 좌우로 스텝을 밟으며 춤춘다 (한 박에 한쪽)
+          const sw = Math.sin(PI * u);
+          x = 0.15 * sw; rz = -0.13 * sw; ry = 0.28 * sw; y = 0.065 * Math.abs(Math.sin(2 * PI * u));
+        } else if (this.dance === 'bob') {                  // 빠른 랩: 박마다 통통 튀며 고개를 끄덕인다
+          y = 0.05 * Math.abs(Math.sin(PI * u)); rx = 0.07 * Math.sin(2 * PI * u); rz = 0.04 * Math.sin(PI * u * 0.5);
+        } else {                                            // 웅얼웅얼 노래: 천천히 몸을 흔든다
+          rz = 0.07 * Math.sin(PI * u / 2); ry = 0.06 * Math.sin(PI * u / 4); y = 0.015 * Math.abs(Math.sin(PI * u));
+        }
+        if (rig) { inner.position.set(x * w, y * w, 0); inner.rotation.set(rx * w, ry * w, rz * w); return; }
+        inner.position.x = x * w;
+        inner.position.y = b0 + 0.012 * Math.sin(t * 2.1) * (1 - w) + y * w + talk * 0.022 * Math.abs(Math.sin(t * 13)) + this.cheerT * 0.16 * Math.abs(Math.sin(t * 8.5));
+        inner.rotation.z = rz * w + talk * 0.02 * Math.sin(t * 7);
+        inner.rotation.x = rx * w;
+        inner.rotation.y = ry * w;
       },
     };
   }
@@ -263,14 +287,18 @@
       { who: 'ruru', lines: EVT.ruru.boat },
       { who: 'pong', lines: EVT.pong.saw },
       { who: 'bard', lines: EVT.bard.hello, act: 'wave' },
-    ], () => song(afterSong));
+    ], () => song(0, welcomeSongEnd));
   }
+  // 노래를 듣다가 다른 데로 갔을 수도 있다: 가까이(12m) 있고 한가하면 바로 마무리, 아니면 돌아올 때까지 기다린다
+  const nearAndFree = (r) => GM.state === 'play' && !GM.indoor && !UI.dialog.open && !UI.modal && !GM.fishing && GM.dist(BARD.x, BARD.z) < r;
+  function welcomeSongEnd() { if (nearAndFree(12)) afterSong(); else S.step = 'after'; }
   function afterSong() {
+    S.step = 'talk';
+    cam.yawWant = Math.PI;
     for (const id in RING) { const n = npc(id); if (n) n.actor.play('cheer'); }
     P.actor.play('cheer'); if (S.bard) S.bard.play('cheer');
     snd('fanfare');
     G.fx.burst('confetti', BARD.x, W.standY(BARD.x, BARD.z) + 1.6, BARD.z - 1.2, 26);
-    S.step = 'talk';
     GM.after(1.1, () => chain([
       { who: 'bori', lines: EVT.bori.cheer, act: 'cheer' },
       { who: 'bard', lines: EVT.bard.after },
@@ -284,59 +312,138 @@
     }));
   }
 
-  /* ------------------------------------------------------------ 노래 */
-  function song(onEnd) {
-    S.step = 'song'; S.t = 0; S.songEnd = onEnd;
-    GM.lock(999);                                                        // 노래가 끝날 때까지 제자리에서 듣는다
-    cam.focus = LOOK;
+  /* ------------------------------------------------------------ 노래 (세 곡) */
+  // 노래하는 동안에도 주인공은 자유롭다: 처음엔 노래하는 해랑을 보여 주다가, 움직이거나 무엇을 하면 곧바로 평소 카메라로 돌아간다.
+  // 소리는 해랑에게서 멀어질수록 작아지고(7m 안은 그대로, 32m 밖은 안 들림), 가까이 있을 때만 배경 음악을 줄인다.
+  function releaseCam() {
+    if (!S.camHeld) return;
+    S.camHeld = false;
+    cam.focus = null; cam.yawWant = null; cam.yaw = 0;                    // 한 번에 평소 방향으로 (조작 방향이 도중에 돌지 않게)
+  }
+  function song(idx, onEnd) {
+    const sg = SONGS[idx] || SONGS[0];
+    S.step = 'song'; S.t = 0; S.songEnd = onEnd; S.songIdx = idx; S.noteT = 0.2; S.waveT = 1.5;
+    S.camHeld = true; S.from = [P.x, P.z];
+    cam.focus = LOOK; cam.yawWant = Math.PI;
     GM.faceTo(BARD.x, BARD.z);
-    if (S.bard) S.bard.playing = 1;
-    G.audio.hold = true;
-    if (G.chatter && 'quiet' in G.chatter) G.chatter.quiet = Math.max(G.chatter.quiet || 0, 60);
+    if (S.bard) { S.bard.playing = 1; S.bard.dance = sg.dance; S.bard.bpm = sg.bpm; S.bard.songT = 0; }
+    if (G.chatter && 'quiet' in G.chatter) G.chatter.quiet = Math.max(G.chatter.quiet || 0, 6);
     let el = null;
     if (!G.audio.muted) {
       try {
-        el = new Audio((window.G_AUDIO_BASE || 'assets/audio/') + 'bgm_bard.mp3');
+        el = new Audio((window.G_AUDIO_BASE || 'assets/audio/') + sg.file);
         el.volume = 0;
         const p = el.play();
         if (p && p.catch) p.catch(() => { S.songFail = true; });
       } catch (e) { el = null; }
     }
     S.song = el; S.songFail = !el && !G.audio.muted;
-    S.songLen = 40;
+    S.songLen = sg.len;
+    UI.toast('♪ 해랑의 노래 「' + sg.title + '」');
   }
   function stopSong() {
     const el = S.song;
     S.song = null;
     if (el) { try { el.pause(); } catch (e) { /* 무시 */ } }
     G.audio.hold = false;
-    P.lock = 0;
-    if (S.bard) S.bard.playing = 0;
-    if (G.chatter && 'quiet' in G.chatter) G.chatter.quiet = 3;
+    if (S.bard) { S.bard.playing = 0; }
+    releaseCam();
     const f = S.songEnd; S.songEnd = null; S.step = '';
     if (f) f();
   }
   function updateSong(dt) {
     S.t += dt;
-    const el = S.song;
+    const el = S.song, sg = SONGS[S.songIdx] || SONGS[0];
+    // 움직이거나 다른 일을 시작하면 장면 카메라를 푼다
+    if (S.camHeld && (P.speed > 0.2 || (GM.nav && GM.nav.on) || UI.dialog.open || UI.modal || GM.indoor || GM.fishing || Math.hypot(P.x - S.from[0], P.z - S.from[1]) > 0.4)) releaseCam();
+    if (S.camHeld && G.guide) G.guide.idle = 0;                       // 노래를 보고 있는 동안에는 조작 안내 카드를 띄우지 않는다
+    const d = GM.indoor ? 99 : GM.dist(BARD.x, BARD.z);
+    const near = d < 7 ? 1 : Math.max(0, 1 - (d - 7) / 25);
+    G.audio.hold = near > 0.25;
+    if (G.audio.hold && G.chatter && 'quiet' in G.chatter) G.chatter.quiet = Math.max(G.chatter.quiet || 0, 0.8);   // 노래가 들리는 곳에서는 다들 조용히 듣는다
     if (el) {
-      const d = el.duration > 0 && isFinite(el.duration) ? el.duration : S.songLen, c = el.currentTime || 0;
-      const v = Math.min(1, S.t / 0.6, (d - c) / 0.5 + 0.2);
-      el.volume = G.audio.muted ? 0 : Math.max(0, Math.min(1, 0.62 * v));
-      if (el.ended || (c > 1 && c >= d - 0.05)) { stopSong(); return; }
-    }
+      const dur = el.duration > 0 && isFinite(el.duration) ? el.duration : S.songLen, c = el.currentTime || 0;
+      const fade = Math.min(1, S.t / 0.6, (dur - c) / 0.5 + 0.2);
+      el.volume = G.audio.muted ? 0 : Math.max(0, Math.min(1, 0.72 * fade * near));
+      if (S.bard) S.bard.songT = c;
+      if (el.ended || (c > 1 && c >= dur - 0.05)) { stopSong(); return; }
+    } else if (S.bard) S.bard.songT = S.t;
     if (!el && S.t > (G.audio.muted || S.songFail ? 4 : S.songLen)) { stopSong(); return; }
-    if (S.t > 70) { stopSong(); return; }
-    // 음표처럼 반짝이는 빛
-    S.noteT = (S.noteT || 0) - dt;
-    if (S.noteT <= 0) {
-      S.noteT = 0.45 + Math.random() * 0.25;
-      const y = W.standY(BARD.x, BARD.z) + 1.25;
-      G.fx.burst('spark', BARD.x + (Math.random() - 0.5) * 0.6, y, BARD.z - 0.2, 2, { color: [0xffe9a8, 0xbfe8ff, 0xffc6d8][Math.floor(Math.random() * 3)] });
+    if (S.t > 90) { stopSong(); return; }
+    // 기타에서 음표가 날아오른다
+    S.noteT -= dt;
+    if (S.noteT <= 0) { S.noteT = sg.every * (0.7 + Math.random() * 0.6); spawnNote(); if (sg.dance !== 'sway' && Math.random() < 0.4) spawnNote(); }
+    // 마을 사람들: 춤곡에는 폴짝폴짝, 다른 곡에는 가끔 손을 흔든다
+    S.waveT -= dt;
+    if (S.waveT <= 0) {
+      S.waveT = sg.dance === 'dance' ? 0.9 + Math.random() * 0.8 : sg.dance === 'bob' ? 1.8 + Math.random() * 1.2 : 2.5 + Math.random() * 2;
+      const ids = Object.keys(RING), n = npc(ids[Math.floor(Math.random() * ids.length)]);
+      if (n && n.away && !n.actor.busy && n.state !== 'talk') n.actor.play(sg.dance === 'dance' ? 'cheer' : 'wave');
     }
-    // 마을 사람들이 노래에 맞춰 가끔 손을 흔든다
-    S.waveT = (S.waveT || 2) - dt;
-    if (S.waveT <= 0) { S.waveT = 2.5 + Math.random() * 2; const ids = Object.keys(RING), n = npc(ids[Math.floor(Math.random() * ids.length)]); if (n && !n.actor.busy) n.actor.play('wave'); }
+  }
+
+  /* ------------------------------------------------------------ 음표 (기타 둘레에서 날아오르는 작은 그림) */
+  const NOTE_COLORS = [0xffd25a, 0xff9ec2, 0x8fd3ff, 0x9be3a6, 0xc7a6ff];
+  let noteTex = null;
+  const notes = [], _nv = new THREE.Vector3();
+  function noteTextures() {
+    if (noteTex) return noteTex;
+    const make = (beamed) => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const shape = (pad, col) => {           // pad 만큼 두껍게 그리면 테두리, 0 이면 속
+        g.fillStyle = col; g.strokeStyle = col;
+        const head = (x, y) => { g.beginPath(); g.ellipse(x, y, 19 + pad, 13 + pad, -0.4, 0, Math.PI * 2); g.fill(); };
+        const line = (x0, y0, x1, y1, w) => { g.lineWidth = w + pad * 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+        if (!beamed) {
+          head(48, 94); line(64, 88, 64, 20, 9);
+          g.lineWidth = 9 + pad * 2; g.beginPath(); g.moveTo(64, 22); g.quadraticCurveTo(92, 36, 86, 66); g.stroke();
+        } else {
+          head(34, 98); head(92, 86); line(50, 92, 50, 28, 9); line(108, 80, 108, 16, 9); line(50, 26, 108, 14, 15);
+        }
+      };
+      shape(7, '#5a3a22');
+      shape(0, '#ffffff');
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    noteTex = [make(false), make(true)];
+    return noteTex;
+  }
+  function spawnNote() {
+    if (!S.bard || !S.shown) return;
+    const tex = noteTextures();
+    let n = notes.find((o) => !o.on);
+    if (!n) {
+      if (notes.length >= 30) return;
+      const m = new THREE.SpriteMaterial({ map: tex[0], transparent: true, depthWrite: false, fog: false });
+      const sp = new THREE.Sprite(m); sp.renderOrder = 1.5; sp.visible = false; G.scene.add(sp);   // 물(1) 다음, 비쳐 보이는 나무(2) 앞에 그린다 — 나무 너머로 가려지지 않게
+      n = { s: sp, on: false }; notes.push(n);
+    }
+    const mat = n.s.material, map = tex[Math.random() < 0.6 ? 0 : 1];
+    if (mat.map !== map) { mat.map = map; mat.needsUpdate = true; }
+    mat.color.setHex(NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)]);
+    // 기타 둘레 (해랑 앞, 가슴 높이) — 해랑의 몸 좌표에서 세상 좌표로
+    _nv.set((Math.random() - 0.5) * 0.4 + 0.05, 0.6 + Math.random() * 0.22, 0.3 + Math.random() * 0.08);
+    S.bard.group.localToWorld(_nv);
+    Object.assign(n, { on: true, t: 0, x0: _nv.x, y0: _nv.y, z0: _nv.z, life: 1.7 + Math.random() * 0.8, rise: 1.1 + Math.random() * 0.8, sw: 0.1 + Math.random() * 0.14, ph: Math.random() * 6.28, size: 0.24 + Math.random() * 0.12, dx: (Math.random() - 0.5) * 0.7, dz: (Math.random() - 0.5) * 0.5 });
+    n.s.visible = true;
+  }
+  function updateNotes(dt) {
+    for (const n of notes) {
+      if (!n.on) continue;
+      n.t += dt;
+      const u = n.t / n.life;
+      if (u >= 1 || !S.shown) { n.on = false; n.s.visible = false; continue; }
+      const e = 1 - (1 - u) * (1 - u);
+      n.s.position.set(n.x0 + Math.sin(n.t * 3 + n.ph) * n.sw + n.dx * e, n.y0 + n.rise * e, n.z0 + n.dz * e);
+      const sc = n.size * (0.45 + 0.55 * Math.min(1, u * 6));
+      n.s.scale.set(sc, sc, sc);
+      n.s.material.opacity = Math.min(1, u * 8) * (1 - Math.max(0, (u - 0.6) / 0.4));
+      n.s.material.rotation = Math.sin(n.t * 4 + n.ph) * 0.3;
+    }
   }
 
   /* ------------------------------------------------------------ 3) 끝난 뒤: 해랑에게 말 걸기 */
@@ -353,11 +460,19 @@
     UI.dialog.start({
       name: w.name, color: w.color, pitch: w.pitch, speaker: S.bard, lines: [pick(EVT.bard.greet)],
       choices: [
-        { label: '노래 한 곡 더 들려줘', fn: () => UI.dialog.start({ name: w.name, color: w.color, pitch: w.pitch, speaker: S.bard, lines: EVT.bard.again, onDone: () => song(end) }) },
+        { label: '노래 들려줘', fn: () => pickSong(end) },
         { label: '바다 건너 이야기 해 줘', fn: () => UI.dialog.start({ name: w.name, color: w.color, pitch: w.pitch, speaker: S.bard, lines: [pick(EVT.bard.chat)], onDone: end }) },
         { label: '다음에 봐', fn: () => UI.dialog.start({ name: w.name, color: w.color, pitch: w.pitch, speaker: S.bard, lines: EVT.bard.bye, onDone: end }) },
       ],
     });
+  }
+
+  function pickSong(end) {
+    const w = WHO.bard, say = (lines, more) => Object.assign({ name: w.name, color: w.color, pitch: w.pitch, speaker: S.bard, lines }, more);
+    UI.dialog.start(say(EVT.bard.pick, {
+      choices: SONGS.map((sg, i) => ({ label: '♪ ' + sg.title, fn: () => UI.dialog.start(say(EVT.bard['song' + (i + 1)], { onDone: () => song(i, end) })) }))
+        .concat([{ label: '다음에 들을게', fn: () => UI.dialog.start(say(EVT.bard.bye, { onDone: end })) }]),
+    }));
   }
 
   /* ------------------------------------------------------------ 길 안내: 바닷가가 어느 쪽인지 화살표로 */
@@ -408,21 +523,24 @@
       if (GM.dist(BARD.x, BARD.z) < 3.2) out.push({ x: BARD.x, z: BARD.z, r: 0.9, h: 1.8, label: WHO.bard.name + '에게 말 걸기', act: talkBard, pri: -0.3 });
     },
     hint() {
-      if (S.s !== 'gather' || S.step || GM.indoor) return null;
+      if (GM.indoor) return null;
       const d = GM.dist(BARD.x, BARD.z);
-      return '바닷가(남쪽 부두)로 가 보자 ' + arrowTo(BARD.x, BARD.z) + ' ' + Math.round(d) + 'm';
+      if (S.s === 'gather' && !S.step) return '바닷가(남쪽 부두)로 가 보자 ' + arrowTo(BARD.x, BARD.z) + ' ' + Math.round(d) + 'm';
+      if (S.step === 'after') return '해랑에게 돌아가 보자 ' + arrowTo(BARD.x, BARD.z) + ' ' + Math.round(d) + 'm';
+      return null;
     },
-    onKey(code) {
-      if (S.step === 'song' && S.t > 2 && (code === 'Space' || code === 'KeyE' || code === 'Enter' || code === 'Escape')) { stopSong(); return true; }
-      return S.step === 'song' || S.step === 'news';
-    },
+    onKey() { return S.step === 'news'; },                     // 보리가 달려오는 동안만 — 노래하는 동안에는 무엇이든 할 수 있다
     update(dt) {
       if (S.bard) { S.bard.update(dt); placeBard(); }
       if (S.boat && S.shown) { const t = G.U.uTime.value; S.boat.position.y = S.boatY + 0.012 * Math.sin(t * 1.3); S.boat.rotation.z = 0.012 * Math.sin(t * 0.9); }   // 꼬리 쪽이 물에 떠 있어 아주 조금만 흔들린다
       moveRunners(dt);
+      // 화살표 안내 (js/marker.js): 마을 사람들이 모여 있는 동안 해랑 머리 위 · 화면 가장자리에 화살표
+      updateNotes(dt);
+      if (G.marker) { if (S.s === 'gather' && (!S.step || S.step === 'after')) G.marker.set('beach', { x: BARD.x, z: BARD.z, h: 2.6, label: '바닷가 손님' }); else G.marker.clear('beach'); }
       if (GM.state !== 'play') { S.playT = 0; return; }
       S.playT = (S.playT || 0) + dt;
       if (S.step === 'song') { updateSong(dt); return; }
+      if (S.step === 'after') { if (nearAndFree(9)) afterSong(); return; }
       if (S.step === 'walk') {
         S.t += dt;
         const d = Math.hypot(P.x - SPOT.x, P.z - SPOT.z);

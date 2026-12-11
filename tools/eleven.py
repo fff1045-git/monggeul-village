@@ -63,7 +63,7 @@ def make(item, out_dir, force):
     """한 항목을 만든다. formats 에 적힌 순서대로 시도해 처음 성공한 형식으로 저장한다."""
     name = item['name']
     kind = item['kind']
-    formats = item.get('formats') or (['mp3_48000_320'] if kind == 'music' else ['wav_48000', 'pcm_48000', 'mp3_44100_192'])
+    formats = item.get('formats') or (['mp3_48000_320'] if kind in ('music', 'song') else ['wav_48000', 'pcm_48000', 'mp3_44100_192'])
     for fmt in formats:
         path = os.path.join(out_dir, name + '.' + EXT[fmt[:3]])
         if os.path.exists(path) and os.path.getsize(path) > 256 and not force:
@@ -74,6 +74,11 @@ def make(item, out_dir, force):
         if kind == 'music':
             body = {'prompt': item['prompt'], 'music_length_ms': int(item['seconds'] * 1000),
                     'model_id': item.get('model', 'music_v2_5'), 'force_instrumental': True}
+            url = '/v1/music?output_format=' + fmt
+        elif kind == 'song':                      # 노래(가사 있음): 구성 계획(chunks: 가사 · 길이 · 스타일)을 그대로 보낸다
+            body = {'composition_plan': item['plan'], 'model_id': item.get('model', 'music_v2')}
+            if item.get('seed') is not None:
+                body['seed'] = item['seed']
             url = '/v1/music?output_format=' + fmt
         else:
             body = {'text': item['prompt'], 'model_id': item.get('model', 'eleven_text_to_sound_v3'),

@@ -21,10 +21,377 @@
    "prompt": "Cozy life-sim theme for the inside of a small warm cottage. Instrumental only. 88 BPM, C major, 4/4. A music box and a high kalimba (thumb piano) play a sweet, simple pentatonic melody an octave up with softly arpeggiated chords - Cmaj7, Am7, Fmaj7, G7 - over a soft warm synth pad and a light round bass. No drums, no percussion, no vocals, no strings. Snug, homely, intimate and close, dry and warm with a touch of tape saturation, modern lo-fi cozy game soundtrack. Sparse and gentle with steady, even energy so it can loop, ending softly on a C major chord."
   },
   {
-   "name": "bgm_bard",
+   "name": "bgm_bard_inst",
    "kind": "music",
    "seconds": 40,
    "prompt": "A wandering minstrel's welcome song, played on a sunny beach for a cozy little village. Instrumental only. 96 BPM, D major, gentle 6/8 lilt. A solo lute plays a warm, singable folk melody over fingerpicked arpeggios - chords D, G, A, Bm, G, A, D - and a soft wooden recorder answers the melody in the second phrase. A light frame drum and a quiet shaker keep a swaying, walking rhythm. Friendly, heartfelt and a little playful, like a traveling bard greeting a new friend. Intimate and close-mic'd, warm and acoustic, cozy game soundtrack. Starts right away with the lute, grows gently, and ends on a final strummed D major chord that rings out. No vocals, no synths, no electric instruments."
+  },
+  {
+   "name": "bgm_bard",
+   "kind": "song",
+   "title": "바다 건너 왔어요 (웅얼웅얼 기타 노래)",
+   "plan": {
+    "chunks": [
+     {
+      "text": "[Instrumental Intro]",
+      "duration_ms": 5000,
+      "positive_styles": [
+       "92 BPM",
+       "D major",
+       "solo fingerpicked acoustic guitar",
+       "gentle",
+       "cozy"
+      ],
+      "negative_styles": [
+       "vocals",
+       "drums",
+       "electric guitar",
+       "synth",
+       "deep voice",
+       "powerful belting",
+       "choir",
+       "autotune"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Verse]\n음~ 바다 건너 왔어요\n바람 타고 둥실둥실\n작은 배에 별 하나\n흥얼흥얼 노래해요",
+      "duration_ms": 16000,
+      "positive_styles": [
+       "92 BPM",
+       "D major",
+       "soft fingerpicked acoustic guitar",
+       "tiny cute high-pitched vocal",
+       "mumbly half-whispered delivery, like humming to oneself",
+       "shy, sweet and a little sleepy",
+       "warm intimate close-mic recording",
+       "cozy acoustic",
+       "Korean lyrics"
+      ],
+      "negative_styles": [
+       "drums",
+       "electric guitar",
+       "synth",
+       "deep voice",
+       "powerful belting",
+       "choir",
+       "autotune"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Chorus]\n몽글몽글 새 친구\n반가워요 반가워\n랄라 루루 랄라\n오늘은 좋은 날",
+      "duration_ms": 16000,
+      "positive_styles": [
+       "92 BPM",
+       "D major",
+       "soft fingerpicked acoustic guitar",
+       "tiny cute high-pitched vocal",
+       "mumbly half-whispered delivery, like humming to oneself",
+       "shy, sweet and a little sleepy",
+       "warm intimate close-mic recording",
+       "cozy acoustic",
+       "Korean lyrics",
+       "simple sing-song melody",
+       "soft hand percussion"
+      ],
+      "negative_styles": [
+       "drums",
+       "electric guitar",
+       "synth",
+       "deep voice",
+       "powerful belting",
+       "choir",
+       "autotune"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Outro]\n음~ 음~ 랄라~",
+      "duration_ms": 7000,
+      "positive_styles": [
+       "92 BPM",
+       "D major",
+       "soft fingerpicked acoustic guitar",
+       "tiny cute high-pitched vocal",
+       "mumbly half-whispered delivery, like humming to oneself",
+       "shy, sweet and a little sleepy",
+       "warm intimate close-mic recording",
+       "cozy acoustic",
+       "Korean lyrics",
+       "fading humming",
+       "final guitar strum rings out"
+      ],
+      "negative_styles": [
+       "drums",
+       "electric guitar",
+       "synth",
+       "deep voice",
+       "powerful belting",
+       "choir",
+       "autotune"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "bgm_bard2",
+   "kind": "song",
+   "title": "바람 타고 랩 (빠른 랩)",
+   "plan": {
+    "chunks": [
+     {
+      "text": "[Intro]\n요! 요! 해랑이 왔어요!",
+      "duration_ms": 4000,
+      "positive_styles": [
+       "128 BPM",
+       "A minor",
+       "fast playful rap",
+       "cute high-pitched rapping voice",
+       "rhythmic strummed acoustic guitar groove",
+       "cajon and handclaps",
+       "bouncy and fun",
+       "tight rhythmic flow",
+       "Korean lyrics",
+       "energetic shout"
+      ],
+      "negative_styles": [
+       "slow",
+       "ballad",
+       "heavy 808 bass",
+       "dark",
+       "aggressive",
+       "deep voice",
+       "autotune"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Rap Verse 1]\n나는 해랑 바람 타고 왔지\n돛을 펴고 별을 따라 여기까지\n섬을 넘고 파도 넘고 또 넘어\n몽글마을 도착 완료 헤이 예",
+      "duration_ms": 16000,
+      "positive_styles": [
+       "128 BPM",
+       "A minor",
+       "fast playful rap",
+       "cute high-pitched rapping voice",
+       "rhythmic strummed acoustic guitar groove",
+       "cajon and handclaps",
+       "bouncy and fun",
+       "tight rhythmic flow",
+       "Korean lyrics"
+      ],
+      "negative_styles": [
+       "slow",
+       "ballad",
+       "heavy 808 bass",
+       "dark",
+       "aggressive",
+       "deep voice",
+       "autotune"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Rap Verse 2]\n낚싯대는 퐁이 간식은 보리\n꽃은 루루 좌판은 모카 다 같이\n빙글빙글 노래하고 박수 짝짝\n오늘 하루 최고 최고 예!",
+      "duration_ms": 15000,
+      "positive_styles": [
+       "128 BPM",
+       "A minor",
+       "fast playful rap",
+       "cute high-pitched rapping voice",
+       "rhythmic strummed acoustic guitar groove",
+       "cajon and handclaps",
+       "bouncy and fun",
+       "tight rhythmic flow",
+       "Korean lyrics",
+       "slightly faster, building energy"
+      ],
+      "negative_styles": [
+       "slow",
+       "ballad",
+       "heavy 808 bass",
+       "dark",
+       "aggressive",
+       "deep voice",
+       "autotune"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Outro]\n예! 고마워!",
+      "duration_ms": 4000,
+      "positive_styles": [
+       "128 BPM",
+       "A minor",
+       "fast playful rap",
+       "cute high-pitched rapping voice",
+       "rhythmic strummed acoustic guitar groove",
+       "cajon and handclaps",
+       "bouncy and fun",
+       "tight rhythmic flow",
+       "Korean lyrics",
+       "final guitar strum",
+       "cheerful ending"
+      ],
+      "negative_styles": [
+       "slow",
+       "ballad",
+       "heavy 808 bass",
+       "dark",
+       "aggressive",
+       "deep voice",
+       "autotune"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "bgm_bard3",
+   "kind": "song",
+   "title": "몽글몽글 댄스 (반복 후렴 춤곡)",
+   "plan": {
+    "chunks": [
+     {
+      "text": "[Intro]\n하나 둘 셋 넷!",
+      "duration_ms": 4000,
+      "positive_styles": [
+       "124 BPM",
+       "C major",
+       "upbeat bright pop rock",
+       "catchy repetitive chant chorus",
+       "call and response",
+       "handclaps",
+       "punchy acoustic and electric guitars",
+       "cute energetic vocals",
+       "party dance feel",
+       "Korean lyrics",
+       "guitar riff intro",
+       "count-in shout"
+      ],
+      "negative_styles": [
+       "slow",
+       "sad",
+       "ballad",
+       "dark",
+       "deep voice",
+       "autotune",
+       "explicit"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Verse]\n바닷가에 모여라\n손뼉 치고 발을 굴러\n왼쪽 한 번 오른쪽 한 번\n다 같이 흔들흔들",
+      "duration_ms": 12000,
+      "positive_styles": [
+       "124 BPM",
+       "C major",
+       "upbeat bright pop rock",
+       "catchy repetitive chant chorus",
+       "call and response",
+       "handclaps",
+       "punchy acoustic and electric guitars",
+       "cute energetic vocals",
+       "party dance feel",
+       "Korean lyrics"
+      ],
+      "negative_styles": [
+       "slow",
+       "sad",
+       "ballad",
+       "dark",
+       "deep voice",
+       "autotune",
+       "explicit"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Chorus]\n몽글 몽글 몽글 몽글\n몽글몽글 마을!\n몽글 몽글 몽글 몽글\n흔들흔들 춤을 춰!",
+      "duration_ms": 14000,
+      "positive_styles": [
+       "124 BPM",
+       "C major",
+       "upbeat bright pop rock",
+       "catchy repetitive chant chorus",
+       "call and response",
+       "handclaps",
+       "punchy acoustic and electric guitars",
+       "cute energetic vocals",
+       "party dance feel",
+       "Korean lyrics",
+       "big catchy hook",
+       "group chant"
+      ],
+      "negative_styles": [
+       "slow",
+       "sad",
+       "ballad",
+       "dark",
+       "deep voice",
+       "autotune",
+       "explicit"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     },
+     {
+      "text": "[Final Chorus]\n몽글 몽글 몽글 몽글\n몽글몽글 마을!\n좌로 우로 좌로 우로\n몽글몽글 예!",
+      "duration_ms": 14000,
+      "positive_styles": [
+       "124 BPM",
+       "C major",
+       "upbeat bright pop rock",
+       "catchy repetitive chant chorus",
+       "call and response",
+       "handclaps",
+       "punchy acoustic and electric guitars",
+       "cute energetic vocals",
+       "party dance feel",
+       "Korean lyrics",
+       "big catchy hook",
+       "group chant",
+       "ends with a final hit"
+      ],
+      "negative_styles": [
+       "slow",
+       "sad",
+       "ballad",
+       "dark",
+       "deep voice",
+       "autotune",
+       "explicit"
+      ],
+      "context_adherence": "high",
+      "conditioning_ref": null,
+      "condition_strength": null
+     }
+    ]
+   }
   },
   {
    "name": "pop",

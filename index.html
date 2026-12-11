@@ -263,8 +263,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 window.THREE = THREE;
 window.ADDONS = { RoundedBoxGeometry, BufferGeometryUtils, EffectComposer, RenderPass, ShaderPass, OutputPass, GLTFLoader };
 
-const FILES = ['core', 'world', 'props', 'items', 'farm', 'player_kit', 'characters', 'audio', 'ui', 'game', 'life', 'voice', 'chatter', 'lookstage', 'guide', 'beach', 'main'];
-const OPTIONAL = { player_kit: 1, voice: 1, chatter: 1, lookstage: 1, guide: 1, beach: 1 };   // 없으면 기본 주인공 모델 · 목소리 없음 · 대사 없음 · 예전 꾸미기 창으로 돌아간다
+const FILES = ['core', 'world', 'props', 'items', 'farm', 'player_kit', 'characters', 'audio', 'ui', 'game', 'life', 'voice', 'chatter', 'lookstage', 'guide', 'marker', 'beach', 'main'];
+const OPTIONAL = { player_kit: 1, voice: 1, chatter: 1, lookstage: 1, guide: 1, marker: 1, beach: 1 };   // 없으면 기본 주인공 모델 · 목소리 없음 · 대사 없음 · 예전 꾸미기 창으로 돌아간다
 const V = Date.now();
 const load = (src) => new Promise((res) => { const s = document.createElement('script'); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); });
 const fail = (err) => {

@@ -235,6 +235,13 @@
     for (const im of [tr.im, tr.imT]) if (im) { im.setMatrixAt(tr.i, tr.m0); im.instanceMatrix.needsUpdate = true; }
   }
   const FADE_TO = 0.16, TRUNK_TO = 0.3, FADE_MAX = 16;       // 비칠 때의 불투명도(잎 · 줄기), 한 번에 비치게 할 수 있는 나무 수
+  // 비쳐 보이는 나무는 물(renderOrder 1)보다 뒤에 그린다: 먼저 그리면 반투명 잎이 깊이를 남겨 그 뒤의 물이 통째로 빠진다
+  // (카메라가 바다 쪽을 볼 때 — 바닷가 손님 장면 — 앞의 나무 너머로 물이 사라지고 바닥 모래가 보이던 문제)
+  const FADE_ORDER = 2;
+  function fadeOrder(mesh, on) {
+    if (on) { if (mesh.userData.ro0 === undefined) mesh.userData.ro0 = mesh.renderOrder; mesh.renderOrder = Math.max(mesh.userData.ro0, FADE_ORDER); }
+    else if (mesh.userData.ro0 !== undefined) mesh.renderOrder = mesh.userData.ro0;
+  }
   function updateTrees(dt) {
     let used = 0;
     const canFade = !GM.indoor && GM.state !== 'title';
@@ -260,11 +267,11 @@
       if (tr.fade > 0.02 && used < FADE_MAX) {
         const k = used++, m = fadeMat(k), tm = trunkMat(k);
         m.opacity = lerp(1, FADE_TO, tr.fade); tm.opacity = lerp(1, TRUNK_TO, tr.fade);
-        if (tr.canopyMesh.material !== m) tr.canopyMesh.material = m;
-        if (tr.trunkMesh && tr.trunkMesh.material !== tm) tr.trunkMesh.material = tm;
+        if (tr.canopyMesh.material !== m) { tr.canopyMesh.material = m; fadeOrder(tr.canopyMesh, true); }
+        if (tr.trunkMesh && tr.trunkMesh.material !== tm) { tr.trunkMesh.material = tm; fadeOrder(tr.trunkMesh, true); }
       } else {
-        if (tr.canopyMesh.material !== G.M.leaf) tr.canopyMesh.material = G.M.leaf;
-        if (tr.trunkMesh && tr.trunkMesh.material !== G.M.std) tr.trunkMesh.material = G.M.std;
+        if (tr.canopyMesh.material !== G.M.leaf) { tr.canopyMesh.material = G.M.leaf; fadeOrder(tr.canopyMesh, false); }
+        if (tr.trunkMesh && tr.trunkMesh.material !== G.M.std) { tr.trunkMesh.material = G.M.std; fadeOrder(tr.trunkMesh, false); }
       }
       if (tr.shake > 0) {
         tr.shake = Math.max(0, tr.shake - dt * 1.25);
@@ -290,8 +297,8 @@
         if (!tr.mesh) liftTree(tr);
         const k = used++, m = fadeMat(k), tm = trunkMat(k);
         m.opacity = lerp(1, FADE_TO, tr.fade); tm.opacity = lerp(1, TRUNK_TO, tr.fade);
-        if (tr.mesh.material !== m) tr.mesh.material = m;
-        if (tr.meshT && tr.meshT.material !== tm) tr.meshT.material = tm;
+        if (tr.mesh.material !== m) { tr.mesh.material = m; fadeOrder(tr.mesh, true); }
+        if (tr.meshT && tr.meshT.material !== tm) { tr.meshT.material = tm; fadeOrder(tr.meshT, true); }
       } else if (tr.mesh) dropTree(tr);
     }
   }
