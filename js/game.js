@@ -567,9 +567,11 @@
     }
   }
 
-  /* ------------------------------------------------------------ 마우스: 오른쪽 = 누른 곳으로 걷기, 왼쪽 = 도구 쓰기 */
+  /* ------------------------------------------------------------ 마우스: 왼쪽 = 누른 곳으로 걷기, 오른쪽 = 도구 쓰기 */
+  // (사용자: "마우스 좌 클릭을 이동으로 하고 우클릭을 잠자리채 같은 액션으로 하자", 2026-12-11 — 전에는 반대였다)
   // nav: 마우스로 정한 갈 곳. tree 가 있으면 그 나무 앞에서 멈추고 흔든다.
-  // 오른쪽 버튼을 누른 채 끌거나(또는 잠깐 누르고 있으면) 커서가 가리키는 곳을 계속 따라 걷는다(follow)
+  // 왼쪽 버튼을 누른 채 끌거나(또는 잠깐 누르고 있으면) 커서가 가리키는 곳을 계속 따라 걷는다(follow)
+  const MB_MOVE = 0, MB_ACT = 2;                 // 걷기 · 도구 버튼 (0 왼쪽, 2 오른쪽)
   const nav = (GM.nav = { on: false, x: 0, z: 0, tree: null, best: 1e9, stall: 0, indoor: false, hold: false, follow: false, t: 0, sx: 0, sy: 0, x0: 0, y0: 0 });
   const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
   function aim(cx, cy) {
@@ -629,21 +631,21 @@
       if (nav.hold && !nav.follow && Math.hypot(cx - nav.x0, cy - nav.y0) > 12) nav.follow = true;
       return;
     }
-    if (btn === 2 && kind === 'up') { nav.hold = false; nav.follow = false; return; }
+    if (kind === 'up') { if (btn === MB_MOVE) { nav.hold = false; nav.follow = false; } return; }
     if (GM.state !== 'play') return;
     G.audio.init();
-    if (UI.dialog.open) { if (btn === 0) UI.dialog.key('Space'); return; }      // 대화 중: 왼쪽 버튼 = 다음 대사
+    if (UI.dialog.open) { if (btn === MB_MOVE || btn === MB_ACT) UI.dialog.key('Space'); return; }   // 대화 중: 어느 버튼이든 다음 대사
     if (UI.modal) return;
     const ray = aim(cx, cy), g = groundAt(ray);
-    if (btn === 2) {                                                              // 오른쪽: 걷기 (나무를 누르면 다가가서 흔든다)
+    if (btn === MB_MOVE) {                                                        // 왼쪽: 걷기 (나무를 누르면 다가가서 흔든다)
       if (GM.fishing) return;
       nav.hold = true; nav.follow = false; nav.t = 0; nav.sx = nav.x0 = cx; nav.sy = nav.y0 = cy;
       const tr = treeAt(ray, g);
       if (tr) goTo(tr.x, tr.z, tr); else if (g) goTo(g.x, g.z, null);
       return;
     }
-    if (btn !== 0) return;
-    if (GM.fishing) { GM.onKey('Space'); return; }                               // 왼쪽: 도구 (낚시 중이면 당기기)
+    if (btn !== MB_ACT) return;
+    if (GM.fishing) { GM.onKey('Space'); return; }                               // 오른쪽: 도구 (낚시 중이면 당기기)
     if (P.lock > 0) return;
     if (GM.tool === 0) {                                                          // 빈손: 나무를 누르면 다가가서 흔들고, 아니면 앞에 있는 것과 (E 와 같다)
       const tr = treeAt(ray, g);
@@ -957,7 +959,7 @@
       UI.setClock(G.env.timeText(), G.env.day, G.env.night > 0.5);
       let sp = null;
       for (const s of GM.systems) if (s.hint) { sp = s.hint(); if (sp) break; }
-      UI.hint(target ? target.label : null, sp || (GM.tool === 1 ? '잠자리채 휘두르기' : GM.tool === 2 ? '낚싯대 던지기' : GM.tool === 3 ? '물 주기' : null));
+      UI.hint(target ? target.label : null, sp || (GM.tool === 1 ? '잠자리채 휘두르기' : GM.tool === 2 ? '낚싯대 던지기' : GM.tool === 3 ? '물 주기' : null), !!sp);   // sp(이벤트 안내 등)는 Space · 우클릭으로 하는 일이 아니라 키 표시를 숨긴다
     }
     // 실내 조명은 바깥 시간에 맞춘다
     if (GM.inside && GM.inside.light) GM.inside.light(G.env.night);

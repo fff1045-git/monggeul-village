@@ -104,7 +104,7 @@
         else {
           const dry = p.slots.some((s) => s.crop && s.wet <= 0);
           label = dry ? '물이 필요해요' : '쑥쑥 자라는 중';
-          act = () => UI.toast(dry ? '흙이 말랐어요. 물뿌리개(4)를 들고 Space로 물을 주세요.' : '물을 머금고 자라는 중이에요. 조금만 기다려요!', 't_can');
+          act = () => UI.toast(dry ? '흙이 말랐어요. 물뿌리개(4)를 들고 ' + (G.input && G.input.touch ? '도구 단추로' : 'Space나 마우스 오른쪽 버튼으로') + ' 물을 주세요.' : '물을 머금고 자라는 중이에요. 조금만 기다려요!', 't_can');
         }
         out.push({ x: p.x, z: p.z, r: Math.min(pl.w, pl.d) / 2 + 0.25, h: 1.25, label, act, pri: -0.2 });
       }

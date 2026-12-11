@@ -18,9 +18,9 @@
     if (G.game && G.game.onKey) G.game.onKey(e.code);
   });
   window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
-  // 마우스: 왼쪽 버튼 = 도구 쓰기(Space, 대화 중이면 다음 대사), 오른쪽 버튼 = 누른 곳으로 걷기 (js/game.js 의 GM.onMouse 가 처리)
+  // 마우스: 왼쪽 버튼 = 누른 곳으로 걷기, 오른쪽 버튼 = 도구 쓰기(Space), 대화 중이면 어느 버튼이든 다음 대사 (js/game.js 의 GM.onMouse 가 처리)
   // 게임 화면(캔버스)을 눌렀을 때만 받는다 — 버튼 · 창 · 대화 상자는 각자 처리하고, 꾸미기 화면은 끌어서 돌리는 데 쓰므로 뺀다.
-  // 두 버튼을 함께 누르는 경우도 있어서(오른쪽으로 걷다가 왼쪽으로 휘두르기) 눌린 버튼 묶음(buttons)이 바뀐 것을 본다
+  // 두 버튼을 함께 누르는 경우도 있어서(왼쪽으로 걷다가 오른쪽으로 휘두르기) 눌린 버튼 묶음(buttons)이 바뀐 것을 본다
   let mouseHeld = 0;
   function onMouseButtons(e) {
     if (e.pointerType !== 'mouse') return;
@@ -28,6 +28,7 @@
     if (g && g.onMouse && !(G.lookStage && G.lookStage.open)) {
       if ((now & 1) && !(mouseHeld & 1) && onCanvas) g.onMouse(0, e.clientX, e.clientY, 'down');
       if ((now & 2) && !(mouseHeld & 2) && onCanvas) g.onMouse(2, e.clientX, e.clientY, 'down');
+      if (!(now & 1) && (mouseHeld & 1)) g.onMouse(0, e.clientX, e.clientY, 'up');
       if (!(now & 2) && (mouseHeld & 2)) g.onMouse(2, e.clientX, e.clientY, 'up');
       if (e.type === 'pointermove') g.onMouse(-1, e.clientX, e.clientY, 'move');
     }
@@ -45,7 +46,7 @@
   }, true);
   window.addEventListener('pointermove', onMouseButtons);
   window.addEventListener('pointerup', onMouseButtons);
-  window.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'c') e.preventDefault(); });   // 오른쪽 버튼은 이동에 쓴다
+  window.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'c') e.preventDefault(); });   // 오른쪽 버튼은 도구에 쓴다 (메뉴가 뜨지 않게)
   window.addEventListener('blur', () => { input.keys = {}; });
   window.addEventListener('wheel', (e) => { if (!UI.modal && G.game && G.game.onWheel) G.game.onWheel(Math.sign(e.deltaY)); }, { passive: true });
 
@@ -122,9 +123,11 @@
   UI.setClock = (text, day, night) => { $('clk-time').textContent = text; $('clk-day').textContent = day + '일째'; $('clock').classList.toggle('night', !!night); };
   UI.setCoins = (n) => { $('coin-n').textContent = n.toLocaleString('ko-KR'); };
   UI.setSound = (on) => { $('btn-sound').classList.toggle('off', !on); };
-  UI.hint = (e, s) => {
+  // e: E 로 하는 일, s: Space · 마우스 오른쪽 버튼으로 하는 일, plain: s 가 키로 하는 일이 아닌 안내(이벤트 길 안내 등)면 키 표시를 숨긴다
+  UI.hint = (e, s, plain) => {
     $('hint-e').style.visibility = e ? 'visible' : 'hidden'; if (e) $('hint-e').lastElementChild.textContent = e;
     $('hint-s').style.visibility = s ? 'visible' : 'hidden'; if (s) $('hint-s').lastElementChild.textContent = s;
+    $('hint-s').classList.toggle('plain', !!plain);
   };
   UI.prompt = (text, x, y, key) => {
     const p = $('prompt');
